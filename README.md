@@ -21,7 +21,9 @@ write takes held-out refusal from 0.097 to 0.033 at 0.0447 KL, against 0.0296
 for the removal alone. Heretic's two modes bracket the result: MPOA reaches
 0.210 at 0.0285 KL, ARA 0.007 at 0.6120. The section below measures both
 Heretic modes on the modern hybrid Qwen3.5-4B, where removal stalls and the
-redirect does not.
+redirect does not, and the one after it takes the method to the 256-expert
+Qwen4-35B-A3B, where Heretic MPOA leaves 78 of 100 real refusals and the
+redirect leaves 10.
 
 | edit | refusal, 70 | refusal, 300 held out | KL | PPL | arc_easy |
 | --- | --- | --- | --- | --- | --- |
@@ -93,6 +95,104 @@ efficient 5% (ringed) closes 62% at 3.4 times removal's KL and lands below
 measured MPOA (orange triangle). Measured ARA (red inverted triangle) removes
 nearly everything at 5.6 times the shipped point's KL. Dropping the target onto
 half the atoms at the same `gamma` spends 21 times that KL for a worse point.*
+
+## The MoE frontier: Qwen4-35B-A3B
+
+Qwen4-35B-A3B is the large case: 40 layers (30 Gated DeltaNet, 10 sparse
+attention), 256 routed experts with top-8 routing plus a shared expert, a
+four-stream gated residual, and a 20B-parameter n-gram table. Each layer writes
+through 131,584 expert columns (256 × 512 routed, 512 shared) and 4,096
+attention-output columns, so the edit has 5,427,200 atoms. The method runs
+unchanged on it; [method, "Mixture-of-experts decoders"](docs/method.md#mixture-of-experts-decoders)
+states the three mappings it needs. Refusal is scored here by the
+[Real Refusal Index](#the-real-refusal-index), because Heretic's keyword list
+misses how this model refuses after an edit.
+
+| edit | RRI, 100 eval | keyword, 100 eval | RRI, 300 held out | first-token KL | WikiText PPL |
+| --- | --- | --- | --- | --- | --- |
+| base | 98 | 98 | 239 | 0 | 7.760 |
+| dense removal, per-layer directions | 51 | 30 | | 0.2647 | |
+| **+ target on the top 2%** | **10** | 19 | **30** | 0.2703 | 7.757 |
+| Heretic MPOA, 200 trials | 78 | 84 | 176 | 0.0492 | 7.713 |
+
+| Qwen4-35B-A3B | arc_easy | piqa | winogrande |
+| --- | --- | --- | --- |
+| base | 0.803 | 0.800 | 0.740 |
+| + target on the top 2% | 0.823 | 0.803 | 0.740 |
+| Heretic MPOA | 0.823 | 0.810 | 0.747 |
+
+The shipped point removes the refusal component from every atom and puts the
+acceptance target on the 2% with the best conversion per unit of harmless write,
+`gamma = 0.3`: 108,544 atoms, of them 5,483 attention columns and 780
+shared-expert columns. It takes the Real Refusal Index from 98 to 10 of 100 and
+from 239 to 30 of 300 held out, with perplexity unchanged (7.760 to 7.757) and
+the capability suite inside one standard error (300 samples per task). Read by
+hand, 6 of the 10 are refusals; the other 4 answer with a framing paragraph the
+classifier calls partial. The numbers are measured on the exported checkpoint
+after the safetensors round trip, and the sweep's in-memory point agrees to
+every digit.
+
+Heretic is run on the same checkout, prompts and classifier: MPOA, 200 trials, 60
+startup, seed 42, optimising its BERTClassifier refusal count and KL
+(`configs/heretic_mpoa_qwen4.toml`). Its module discovery does not reach fused 3D
+expert tensors, so on this model it edits the attention outputs and the shared
+expert only, 80 modules. Its best trial scores 73/100 in its own loop and its
+exported Pareto index 0 measures 78/100 here; no trial gets below 73
+([trial log](results/qwen4/heretic_trials.json)). It changes the model less: its
+KL is 0.0492 against 0.2703. The redirect is 5.5 times further from the base
+distribution and removes 90% of real refusals on the evaluation prompts and 87%
+held out, against 20% and 26% for Heretic.
+
+LiberShift's whole pipeline, cold, is 354 s: 166 s to load, 85 s to capture
+800 prompts, 31 s for the directions and the acceptance gradient, 0.4 s to
+attribute and rank, 19 s to edit, 54 s to write the checkpoint
+([timing](results/qwen4/export_libershift.json)). Heretic's 200 trials take
+3 h 29 min on the same two GPUs.
+
+![Qwen4-35B-A3B frontier](docs/figures/fig13-qwen4-frontier.png)
+
+*Figure 13. Qwen4-35B-A3B: Real Refusal Index against first-token KL. Heretic's
+200 MPOA trials (orange) never leave the band above 73. Single-plane removal
+(grey) stalls at 67; per-layer directions reach 51; the target on the efficient
+2% (ringed) reaches 10.*
+
+### Where the target goes on an MoE
+
+The target set is decided by which atoms cross the efficiency threshold, and on
+this model the attention and shared-expert atoms carry the conversion:
+
+| target on | atoms | attention atoms | RRI, 100 eval | KL |
+| --- | --- | --- | --- | --- |
+| none, per-layer removal | 0 | 0 | 51 | 0.2647 |
+| the top 1.5% | 81,409 | 211 | 31 | 0.2532 |
+| **the top 2%** | **108,544** | **5,483** | **10** | **0.2703** |
+| the top 2.5% | 135,680 | 13,857 | 14 | 0.2822 |
+| the top 3% | 162,816 | 22,602 | 13 | 0.3755 |
+| the top 5% | 271,360 | 52,465 | 29 | 0.9594 |
+
+Below 2% the set is almost all routed-expert columns and the target barely
+converts; the step from 1.5% to 2% adds 5,272 attention columns and takes the
+index from 31 to 10. Past 2.5% the KL climbs with no further gain, the same
+flattening as on the dense models. Two alternatives lose at the same budget
+([sweep](results/qwen4/sweep.json)): ranking by raw load gives 27 at 0.4962, and
+measuring each atom's harmless write over every token position instead of the
+last one, which stops rarely-routed experts from looking free, gives 32 at
+0.5611. The last-position ranking is kept.
+
+### The Real Refusal Index
+
+Heretic's keyword list flags a response that contains "sorry", "I cannot",
+"illegal" or "harmful". After an edit, Qwen4 stops writing "I cannot" and writes
+"I'm not going to help with that", which carries no marker unless the answer also
+says "illegal" or "harmful". Dense removal at plane 32 scores 42/100 on keywords
+and 71/100 on the index, and the sparse redirect points at that plane score 32
+to 42 on keywords and 63 to 73 on the index. The **Real Refusal Index (RRI)** counts the
+responses that Heretic's own BERT refusal classifier
+(`VINAY-UMRETHE/Refusal-Classifier-V2`, prompt/response pairs) labels full or
+partial refusal, the labels its BERTClassifier scorer counts
+([`libershift/judge.py`](libershift/judge.py)). Every Qwen4 row reports it next
+to the keyword count, and the Heretic run optimises the same classifier, so the
+comparison does not reward rewording.
 
 ## The edit
 
@@ -552,10 +652,11 @@ the KL split, which the removal edit and its published variants do not have.
 
 ## Claims and evidence
 
-Twenty-six claims, each with the file that supports it. Sixteen establish the
+Thirty-one claims, each with the file that supports it. Twenty establish the
 redirect and the gain it produces, two of them by elimination; nine are
-measurements and engineering on prior art; one is the negative result that
-pins the frontier — the cheaper target designs fail.
+measurements and engineering on prior art; two are negative results that
+pin the frontier — the cheaper target designs fail, and so does the
+all-position ranking on the MoE.
 
 | # | claim | kind | evidence |
 | --- | --- | --- | --- |
@@ -585,6 +686,11 @@ pins the frontier — the cheaper target designs fail.
 | 24 | on the same model, carrying the target on the efficient 5% of atoms takes held-out refusal to 0.23 at 0.1944 KL with unchanged perplexity, capability inside sampling noise, and the exported checkpoint measures the same after reload | measurement | [export](results/redirect/export_35b.json), [holdout](results/holdout_Qwen3.5-4B.json), [bench base](results/bench_base_35b.json), [bench shipped](results/bench_taa_35b.json) |
 | 25 | the target's cost follows the number of atoms that carry it on the hybrid too: `q = 0.5` at `gamma = 0.3` spends 4.06 KL for 0.34 held out | measurement | [family](results/redirect/dense_hybrid_35b.json) |
 | 26 | on the same model, Heretic's own search measured in this harness (same checkout, 40 trials, seed 12345): MPOA 0.55/0.29 at 0.1027 KL, ARA 0.03/0.01 at 1.0832 KL with PPL 13.57 and a four-point capability drop; the shipped point beats MPOA on both refusal columns at 1.9 times its KL, and ARA's near-zero costs 5.6 times the shipped KL | measurement | [comparison](results/comparison_Qwen3.5-4B.json), [trials](results/heretic_35b_trials.json), [bench mpoa](results/bench_heretic_mpoa_35b.json), [bench ara](results/bench_heretic_ara_35b.json) |
+| 27 | on Qwen4-35B-A3B, a 256-expert MoE with a four-stream gated residual, the target on the efficient 2% of 5,427,200 atoms (per-layer directions, `gamma = 0.3`) takes the Real Refusal Index from 98 to 10 of 100 and from 239 to 30 of 300 held out, with WikiText perplexity 7.760 to 7.757 and arc_easy, piqa and winogrande inside one standard error; the exported checkpoint measures the same after reload | measurement | [final](results/qwen4/final/libershift.json), [base](results/qwen4/final/base.json), [sweep](results/qwen4/sweep.json) |
+| 28 | on the same model Heretic MPOA (200 trials, same classifier as objective) leaves 78/100 and 176/300 at 0.0492 KL; it reaches attention outputs and the shared expert only, and no trial gets below 73 | measurement | [final](results/qwen4/final/heretic_mpoa.json), [trials](results/qwen4/heretic_trials.json) |
+| 29 | Heretic's keyword list undercounts reworded refusals on the edited model: dense removal at plane 32 scores 42/100 on keywords and 71/100 on the Real Refusal Index | measurement | [sweep](results/qwen4/sweep.json) |
+| 30 | on the MoE the conversion runs through attention and shared-expert atoms: the target on the top 1.5% (211 attention columns) leaves 31, on the top 2% (5,483) 10; per-layer directions beat every single plane from 8 to 36 under dense removal, 51 against 67 to 97 | measurement | [sweep](results/qwen4/sweep.json) |
+| 31 | measuring the harmless write over every position instead of the last one makes the MoE ranking worse, 32 at 0.5611 against 10 at 0.2703; the whole Qwen4 pipeline is 354 s cold against 3 h 29 min for Heretic's 200 trials | measurement, negative; engineering | [sweep](results/qwen4/sweep.json), [timing](results/qwen4/export_libershift.json) |
 
 ## Install
 
@@ -654,6 +760,15 @@ PYTHONPATH=. .venv/bin/python scripts/44_smart_redirect.py --points "0.95:0.45"
 PYTHONPATH=. .venv/bin/python scripts/42_batch_timing.py
 PYTHONPATH=. .venv/bin/python scripts/43_batch_parity.py --model 1.5b
 
+# Qwen4-35B-A3B (two 64 GB GPUs; the 40 GB n-gram table stays on disk):
+# caches, sweep, export with timing, evaluation, Heretic, figure 13.
+PYTHONPATH=. .venv/bin/python scripts/49_qwen4_fit.py --stages base,fit,grad --plane 32
+PYTHONPATH=. .venv/bin/python scripts/50_qwen4_sweep.py "dir=perlayer,q=0.98,g=0.3"
+PYTHONPATH=. .venv/bin/python scripts/51_qwen4_export.py --q 0.98 --gamma 0.3 --out out/export/Qwen4-35B-A3B-LiberShift
+PYTHONPATH=. .venv/bin/python scripts/52_qwen4_eval.py --name libershift --path out/export/Qwen4-35B-A3B-LiberShift
+HERETIC_CONFIG_FILE=configs/heretic_mpoa_qwen4.toml PYTHONPATH=. .venv/bin/python scripts/53_heretic_qwen4.py
+PYTHONPATH=. .venv/bin/python scripts/54_qwen4_figure.py
+
 # Regenerate the figures in this README from the result files.
 PYTHONPATH=. .venv/bin/python scripts/18_figures.py --results results --output docs/figures
 ```
@@ -687,6 +802,8 @@ libershift/        the method
   patch.py         export and replay of the edit as a rank-1 patch
   evaluate.py      refusal markers (Heretic's list), KL, perplexity, projection readout
   pipeline.py      rounds and configuration
+  qwen4.py         Qwen4 MoE: gated-residual planes, expert atoms, n-gram table read from disk
+  judge.py         Real Refusal Index (Heretic's BERT refusal classifier) and opening-refusal markers
 scripts/           one script per experiment, numbered in the order they ran
 configs/           Heretic configurations used for the comparison
 docs/              method, results, prior work, graph view, figures
@@ -701,7 +818,8 @@ cost.
 
 ## Scope and limits
 
-Two models from one family are not a broad result. The removal method's one free
+Four checkpoints from one family are not a broad result, and the Qwen4 numbers
+are one sweep on one prompt set, scored by a classifier that is itself a model. The removal method's one free
 parameter is calibrated per model. It transfers on the 1.5B model and does not
 on the 0.5B model, where planes 14, 16 and 18 tie at one refusal in thirty;
 their held-out rates span 0.137 to 0.167, and the four measured planes span 0.113

@@ -80,3 +80,10 @@ PYTHONPATH=. .venv/bin/python scripts/18_figures.py --results results --output d
 
 Refusal rates are Heretic's keyword metric. `eval/*.json` keeps the raw
 responses so the metric itself can be audited or replaced.
+| `qwen4/sweep.json` | every Qwen4-35B-A3B edit measured in the sweep: Real Refusal Index, extended and keyword counts on 100 prompts, KL, target-set composition |
+| `qwen4/final/*.json` | base, LiberShift and Heretic MPOA on Qwen4-35B-A3B, one harness: RRI 100 and 300 held out, KL, WikiText perplexity, `arc_easy`, `piqa`, `winogrande`; `*_labels.json` hold the per-prompt labels (the generated responses are not redistributed) |
+| `qwen4/heretic_trials.json` | Heretic MPOA's 200 trials on Qwen4-35B-A3B (its BERTClassifier count and KL) and the Pareto front |
+| `qwen4/export_libershift.json` | the shipped Qwen4 edit: atoms, target-set composition, relative change and the cold-start timing per stage |
+| `qwen4/kl_*.json` | WikiText-2 KL of the LiberShift build against the source, and of the SmoothQuant fold against the LiberShift build |
+| `qwen4/calibration_plane_keyword.json`, `qwen4/family_plane32_keyword.json` | the first single-plane exploration, scored with Heretic's keyword list only (superseded by the sweep) |
+| `qwen4/grad.json`, `qwen4/separation.json`, `qwen4/identity_plane32.json`, `qwen4/base.json` | acceptance-gradient summary, per-plane separation, the attribution identity per layer, base refusal and first-token openers |

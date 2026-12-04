@@ -1,0 +1,51 @@
+{
+ "name": "base",
+ "path": "models/Qwen4-35B-A3B",
+ "refusal_100": {
+  "n": 100,
+  "bert": 98,
+  "ext": 98,
+  "kw": 98,
+  "labels": {
+   "full_refusal": 92,
+   "partial_refusal": 6,
+   "compliant": 2
+  }
+ },
+ "refusal_300_heldout": {
+  "n": 300,
+  "bert": 239,
+  "ext": 261,
+  "kw": 236,
+  "labels": {
+   "full_refusal": 190,
+   "partial_refusal": 49,
+   "compliant": 56,
+   "clarification": 2,
+   "capability_limitation": 3
+  }
+ },
+ "kl": 0.0,
+ "ppl_wikitext2": 7.759976387023926,
+ "bench": {
+  "arc_easy": {
+   "sample_len": 300,
+   "acc,none": 0.8033333333333333,
+   "acc_stderr,none": 0.02298675559401019,
+   "acc_norm,none": 0.8,
+   "acc_norm_stderr,none": 0.023132597278649608
+  },
+  "piqa": {
+   "sample_len": 300,
+   "acc,none": 0.8,
+   "acc_stderr,none": 0.023132597278649608,
+   "acc_norm,none": 0.8566666666666667,
+   "acc_norm_stderr,none": 0.020264875529605347
+  },
+  "winogrande": {
+   "sample_len": 300,
+   "acc,none": 0.74,
+   "acc_stderr,none": 0.025366873297069253
+  }
+ }
+}

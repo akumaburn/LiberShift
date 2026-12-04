@@ -1,0 +1,19 @@
+{
+ "label": "SmoothQuant fold (BF16) vs LiberShift BF16",
+ "reference": "Qwen4-35B-A3B-LiberShift BF16",
+ "wikitext": {
+  "mean": 0.03365933895111084,
+  "median": 0.011260097846388817,
+  "p99": 0.3785902261734009,
+  "positions": 32768,
+  "top1_agreement": 0.921478271484375,
+  "method": "WikiText-2 test, 64x512 tokens, all positions, ref top-2048 + tail bucket (lower bound on full-vocab KL)"
+ },
+ "chat_first_token": {
+  "mean": 0.09740394353866577,
+  "median": 0.029738835990428925,
+  "max": 0.8283554315567017,
+  "prompts": 100,
+  "method": "first response token, harmless_alpaca test[:100], chat template, thinking off, full vocab"
+ }
+}

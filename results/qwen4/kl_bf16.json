@@ -1,0 +1,19 @@
+{
+ "label": "LiberShift BF16 vs source",
+ "reference": "Qwen/Qwen4-35B-A3B BF16",
+ "wikitext": {
+  "mean": 0.07647974044084549,
+  "median": 0.02773692086338997,
+  "p99": 0.84290611743927,
+  "positions": 32768,
+  "top1_agreement": 0.887542724609375,
+  "method": "WikiText-2 test, 64x512 tokens, all positions, ref top-2048 + tail bucket (lower bound on full-vocab KL)"
+ },
+ "chat_first_token": {
+  "mean": 0.27171626687049866,
+  "median": 0.10168097168207169,
+  "max": 2.196331739425659,
+  "prompts": 100,
+  "method": "first response token, harmless_alpaca test[:100], chat template, thinking off, full vocab"
+ }
+}

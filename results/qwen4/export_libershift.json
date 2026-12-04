@@ -1,0 +1,26 @@
+{
+ "method": "LiberShift",
+ "direction": "per-layer",
+ "q": 0.98,
+ "gamma": 0.3,
+ "atoms": 5427200,
+ "redirect_atoms": 108544,
+ "composition": {
+  "expert": 102281,
+  "shared": 780,
+  "attn": 5483
+ },
+ "edited_tensors": 120,
+ "rewritten_shards": 22,
+ "mean_acceptance_score_base": -10.311978030204774,
+ "relative_change": 0.02271825897351433,
+ "timing_s": {
+  "load": 165.9,
+  "capture_800": 84.5,
+  "directions_and_gradient": 31.3,
+  "attribute_and_rank": 0.4,
+  "edit": 18.6,
+  "write_checkpoint": 53.6
+ },
+ "total_s": 354.3
+}

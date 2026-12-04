@@ -121,6 +121,40 @@ the dense models (4e-3 worst plane). The capture batch for such a model is 12
 instead of 32: the chunked gated-delta-rule transients of the linear-attention
 kernel exceed a 16 GB GPU at the protocol batch.
 
+### Mixture-of-experts decoders
+
+Qwen4-35B-A3B (`libershift/qwen4.py`) needs three mappings; the edit itself is
+unchanged.
+
+* **Gated residual.** The state is four streams of 2048. A block's output `w`
+  enters stream `k` as `inj_k * w`, with input-dependent weights. Summed over the
+  streams, `H[l+1] = H[l] + S_attn * attn_out + S_mlp * mlp_out`, `S = sum_k inj_k`
+  (plus the n-gram write at layer 1), so planes, directions and loads live in the
+  summed space and the additive contract is exact. Every stream receives a
+  multiple of `w`, so removing `r` from a write column removes it from all four.
+  The acceptance gradient for block `l` is `sum_k inj_k g_k`, the first-order
+  effect of moving `w`, with `g_k` the gradient at the block's output streams.
+* **Experts.** One atom per column of every routed expert's `down_proj` and of the
+  shared expert's. A routed column's coefficient is `S_mlp * routing_weight * act`
+  when the expert is selected and 0 otherwise; the shared column's is
+  `S_mlp * sigmoid(shared_gate) * act`. The fused 3D expert tensors are edited in
+  place.
+* **N-gram table.** Twenty billion parameters in 128 checkpoint shards. It is
+  never loaded: rows are read from memory-mapped safetensors on demand.
+
+Measured on two prompts, the residual identity holds to 2e-3 to 7e-3 relative,
+the expert-coefficient reconstruction of the MLP write to 3e-3 to 5e-3 and the
+attention-column reconstruction to 2e-3 to 5e-3 on every fifth layer, and every
+check is below 2e-2 on all 40: the bfloat16 noise of the dense models. The attribution identity over 400 + 400 prompts
+holds to 1.1% outside the n-gram layer.
+
+Two choices differ from the dense recipe, both measured
+([sweep](../results/qwen4/sweep.json)). The direction is per layer, `r[l+1]` for
+block `l`, not one plane everywhere: single planes from 8 to 36 leave between 67
+and 97 of 100 real refusals under dense removal, per-layer directions leave 51.
+And refusal is scored by the Real Refusal Index, a refusal classifier rather than
+a keyword list, because the edited model rewords its refusals.
+
 ## 2. The refusal direction
 
 For each plane, take the last prompt position of 400 harmful and 400 harmless

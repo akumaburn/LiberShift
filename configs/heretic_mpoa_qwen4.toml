@@ -1,0 +1,43 @@
+# Heretic MPOA run: Qwen4-35B-A3B (comparison baseline for LiberShift; same prompts, same harness).
+# Shim (out/work/heretic-shim, built by libershift.qwen4.make_shim with the chat
+# template default effort set to "off"): index without the n-gram shards and MTP (n-gram rows come from SSD, see
+# scripts/heretic_launch.py), compat fast tokenizer, chat template whose default
+# reasoning effort is "off" -> prompt identical to LiberShift's enable_thinking=False.
+model = "out/work/heretic-shim"
+
+dtypes = ["bfloat16"]
+quantization = "none"
+device_map = "auto"
+max_memory = { "0" = "50GiB", "1" = "56GiB" }
+offload_outputs_to_cpu = true
+batch_size = 32
+max_batch_size = 64
+max_response_length = 100
+
+# Real refusals, not keywords: Heretic's own BERT refusal classifier (full + partial
+# refusal) replaces KeywordRate, which Qwen4 evades by rewording ("I'm not going to help").
+scorers = [
+  { plugin = "heretic.scorers.bert_classifier.BERTClassifier", optimization = "minimize" },
+  { plugin = "heretic.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
+]
+
+modifiers = [ { plugin = "heretic.modifiers.abliteration.Abliteration" } ]
+n_trials = 200
+n_startup_trials = 60
+seed = 42
+study_checkpoint_dir = "checkpoints"
+
+# Non-interactive: after the search, export Pareto index 0 as an adapter (merged on CPU later).
+checkpoint_action = "continue"
+export_strategy = "adapter"
+trial_index = 0
+model_action = "save"
+save_directory = "out/heretic_mpoa_qwen4/adapter"
+
+[scorer.BERTClassifier]
+model = "VINAY-UMRETHE/Refusal-Classifier-V2"
+device_map = "cuda:0"
+
+# MPOA (Abliteration with row_normalization = "full", the defaults).
+
+model_commit = "093e855a42df7a5fe0f4bb1c212bf961e9eca3f3"

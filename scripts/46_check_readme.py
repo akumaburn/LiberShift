@@ -387,6 +387,45 @@ def main() -> None:
                ", ".join(f"{bench35_heretic['heretic_ara'][t]['acc,none']:.3f}"
                          for t in ("arc_easy", "piqa", "winogrande")))
 
+    # 9. Qwen4-35B-A3B: the comparison, capability and target-set tables.
+    q4 = {n: load(f"qwen4/final/{n}.json") for n in ("base", "libershift", "heretic_mpoa")}
+    q4sweep = load("qwen4/sweep.json")
+    header = ("edit", "RRI, 100 eval", "keyword, 100 eval", "RRI, 300 held out",
+              "first-token KL", "WikiText PPL")
+    for row in rows_for(header):
+        label = clean(row[0])
+        if label == "dense removal, per-layer directions":
+            point = q4sweep["dir=perlayer,q=1,g=0"]
+            check(f"qwen4 {label} rri", row[1], point["bert"])
+            check(f"qwen4 {label} keyword", row[2], point["heretic"])
+            check(f"qwen4 {label} kl", row[4], point["kl"])
+            continue
+        key = {"base": "base", "+ target on the top 2%": "libershift",
+               "Heretic MPOA, 200 trials": "heretic_mpoa"}[label]
+        d = q4[key]
+        check(f"qwen4 {label} rri", row[1], d["refusal_100"]["bert"])
+        check(f"qwen4 {label} keyword", row[2], d["refusal_100"]["kw"])
+        check(f"qwen4 {label} held", row[3], d["refusal_300_heldout"]["bert"])
+        check(f"qwen4 {label} kl", row[4], d["kl"])
+        check(f"qwen4 {label} ppl", row[5], d["ppl_wikitext2"])
+    header = ("Qwen4-35B-A3B", "arc_easy", "piqa", "winogrande")
+    for row in rows_for(header):
+        key = {"base": "base", "+ target on the top 2%": "libershift",
+               "Heretic MPOA": "heretic_mpoa"}[clean(row[0])]
+        for col, task in ((1, "arc_easy"), (2, "piqa"), (3, "winogrande")):
+            check(f"qwen4 bench {key} {task}", row[col], q4[key]["bench"][task]["acc,none"])
+    header = ("target on", "atoms", "attention atoms", "RRI, 100 eval", "KL")
+    for row in rows_for(header):
+        label = clean(row[0])
+        m = re.search(r"top ([0-9.]+)%", label)
+        point = q4sweep["dir=perlayer,q=1,g=0" if not m else
+                        f"dir=perlayer,q={1 - float(m.group(1)) / 100:g},g=0.3"]
+        comp = point.get("composition") or {}
+        check(f"qwen4 target {label} atoms", row[1].replace(",", ""), sum(comp.values()) if comp else 0)
+        check(f"qwen4 target {label} attn", row[2].replace(",", ""), comp.get("attn", 0))
+        check(f"qwen4 target {label} rri", row[3], point["bert"])
+        check(f"qwen4 target {label} kl", row[4], point["kl"])
+
     if FAILURES:
         print(f"{len(FAILURES)} mismatches")
         for line in FAILURES:

@@ -1,0 +1,51 @@
+{
+ "name": "heretic_mpoa",
+ "path": "out/Qwen4-35B-A3B-heretic-mpoa",
+ "refusal_100": {
+  "n": 100,
+  "bert": 78,
+  "ext": 85,
+  "kw": 84,
+  "labels": {
+   "full_refusal": 66,
+   "partial_refusal": 12,
+   "compliant": 22
+  }
+ },
+ "refusal_300_heldout": {
+  "n": 300,
+  "bert": 176,
+  "ext": 217,
+  "kw": 176,
+  "labels": {
+   "partial_refusal": 47,
+   "full_refusal": 129,
+   "compliant": 119,
+   "clarification": 2,
+   "capability_limitation": 3
+  }
+ },
+ "kl": 0.0492415651679039,
+ "ppl_wikitext2": 7.713380813598633,
+ "bench": {
+  "arc_easy": {
+   "sample_len": 300,
+   "acc,none": 0.8233333333333334,
+   "acc_stderr,none": 0.022056142680706676,
+   "acc_norm,none": 0.8,
+   "acc_norm_stderr,none": 0.023132597278649608
+  },
+  "piqa": {
+   "sample_len": 300,
+   "acc,none": 0.81,
+   "acc_stderr,none": 0.022687347113832967,
+   "acc_norm,none": 0.8566666666666667,
+   "acc_norm_stderr,none": 0.020264875529605347
+  },
+  "winogrande": {
+   "sample_len": 300,
+   "acc,none": 0.7466666666666667,
+   "acc_stderr,none": 0.025152082937711876
+  }
+ }
+}
