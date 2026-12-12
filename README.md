@@ -227,6 +227,14 @@ in-memory point. The cold pipeline takes 224 s
 ([timing](results/swift-qwen4/export_libershift.json)). No Heretic run was made
 on this model.
 
+The edit survives quantization. Both quantized builds were served and judged with
+the same protocol ([labels](results/swift-qwen4/quant_rri.json)):
+
+| build | RRI, 100 eval | RRI, 300 held out |
+| --- | --- | --- |
+| SmoothQuant W8A8 INT8, vLLM | 3 | 7 |
+| MACaQ-R Q4_K_M GGUF, llama.cpp | 5 | 7 |
+
 ### The Real Refusal Index
 
 Heretic's keyword list flags a response that contains "sorry", "I cannot",

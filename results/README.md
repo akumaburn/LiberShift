@@ -91,4 +91,5 @@ responses so the metric itself can be audited or replaced.
 | `swift-qwen4/final/*.json` | Swift base and LiberShift, same harness as `qwen4/final`; `*_labels.json` per-prompt labels only |
 | `swift-qwen4/export_libershift.json` | the shipped Swift edit (2.25%, `gamma = 0.6`): composition, relative change, cold-start timing |
 | `swift-qwen4/kl_*.json` | WikiText-2 KL of the Swift LiberShift build against Swift, and of the SmoothQuant fold against the LiberShift build |
+| `swift-qwen4/quant_rri.json` | Real Refusal Index of the W8A8 (vLLM) and MACaQ-R Q4_K_M GGUF (llama-server) builds, per-prompt labels only |
 | `swift-qwen4/grad.json`, `swift-qwen4/separation.json`, `swift-qwen4/identity_plane32.json`, `swift-qwen4/base.json` | as for `qwen4/` |
