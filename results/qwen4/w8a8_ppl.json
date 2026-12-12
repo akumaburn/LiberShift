@@ -1,0 +1,6 @@
+{
+ "note": "Qwen4 LiberShift W8A8 perplexity served in vLLM (INT8 W/A, FP8 KV), final/ protocol (32x512 chunks).",
+ "ppl_wikitext2": 7.75702839823025,
+ "bf16_libershift": 7.7572,
+ "source": 7.76
+}

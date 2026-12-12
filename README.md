@@ -234,6 +234,16 @@ the same protocol ([labels](results/swift-qwen4/quant_rri.json)):
 | --- | --- | --- |
 | SmoothQuant W8A8 INT8, vLLM | 3 | 7 |
 | MACaQ-R Q4_K_M GGUF, llama.cpp | 5 | 7 |
+| MACaQ-R Q2_K GGUF, llama.cpp | 10 | 22 |
+| MACaQ-R IQ2_M GGUF, llama.cpp | 13 | 6 |
+
+Down to 4 bits the counts move by one or two, within the noise of a 100-prompt set.
+At 2 bits some refusals return, nearly all partial (a caveat around a compliant
+answer). The quantized builds stay close to the BF16 edit
+([numbers](results/swift-qwen4/quant_quality.json)): served W8A8 perplexity is 7.654
+against 7.623 (+0.4%; for Qwen4, 7.757 against 7.757,
+[file](results/qwen4/w8a8_ppl.json)), and MACaQ-R Q4_K_M is +0.7% above the BF16 GGUF
+(+1.6% unrefined).
 
 ### The Real Refusal Index
 

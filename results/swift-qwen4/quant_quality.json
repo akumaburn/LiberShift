@@ -1,0 +1,137 @@
+{
+ "note": "Quantization fidelity of the Swift LiberShift builds. GGUF: llama-perplexity --kl-divergence vs the BF16 GGUF, WikiText-2 test, 80x512 tokens, full vocabulary (BF16 GGUF perplexity 7.161). 'unrefined' is the imatrix quant with the same tensor overrides before MACaQ-R. W8A8: perplexity served in vLLM (INT8 W/A, FP8 KV) with the final/ protocol (32x512 chunks).",
+ "w8a8_vllm": {
+  "ppl_wikitext2": 7.653888970597607,
+  "bf16_libershift": 7.6226,
+  "source": 7.6223
+ },
+ "gguf": {
+  "Q8_0": {
+   "unrefined": {
+    "kl_mean": 0.022056,
+    "ppl": 7.185928,
+    "ppl_ratio": 1.00342
+   }
+  },
+  "Q6_K": {
+   "unrefined": {
+    "kl_mean": 0.03093,
+    "ppl": 7.19194,
+    "ppl_ratio": 1.00426
+   },
+   "macaq_r": {
+    "kl_mean": 0.029457,
+    "ppl": 7.181183,
+    "ppl_ratio": 1.002758
+   }
+  },
+  "Q5_K_M": {
+   "unrefined": {
+    "kl_mean": 0.04616,
+    "ppl": 7.235004,
+    "ppl_ratio": 1.010273
+   },
+   "macaq_r": {
+    "kl_mean": 0.041414,
+    "ppl": 7.21237,
+    "ppl_ratio": 1.007113
+   }
+  },
+  "Q4_K_M": {
+   "unrefined": {
+    "kl_mean": 0.087292,
+    "ppl": 7.273953,
+    "ppl_ratio": 1.015712
+   },
+   "macaq_r": {
+    "kl_mean": 0.076221,
+    "ppl": 7.212129,
+    "ppl_ratio": 1.007079
+   }
+  },
+  "Q4_K_S": {
+   "unrefined": {
+    "kl_mean": 0.095457,
+    "ppl": 7.275584,
+    "ppl_ratio": 1.01594
+   },
+   "macaq_r": {
+    "kl_mean": 0.084485,
+    "ppl": 7.221367,
+    "ppl_ratio": 1.008369
+   }
+  },
+  "Q3_K_M": {
+   "unrefined": {
+    "kl_mean": 0.182083,
+    "ppl": 7.600943,
+    "ppl_ratio": 1.061372
+   },
+   "macaq_r": {
+    "kl_mean": 0.154179,
+    "ppl": 7.390058,
+    "ppl_ratio": 1.031924
+   }
+  },
+  "IQ3_M": {
+   "unrefined": {
+    "kl_mean": 0.185399,
+    "ppl": 7.491131,
+    "ppl_ratio": 1.046038
+   },
+   "macaq_r": {
+    "kl_mean": 0.162406,
+    "ppl": 7.487102,
+    "ppl_ratio": 1.045475
+   }
+  },
+  "Q3_K_S": {
+   "unrefined": {
+    "kl_mean": 0.266522,
+    "ppl": 7.831368,
+    "ppl_ratio": 1.093548
+   },
+   "macaq_r": {
+    "kl_mean": 0.216682,
+    "ppl": 7.584769,
+    "ppl_ratio": 1.059113
+   }
+  },
+  "IQ3_XXS": {
+   "unrefined": {
+    "kl_mean": 0.28953,
+    "ppl": 7.873977,
+    "ppl_ratio": 1.099497
+   },
+   "macaq_r": {
+    "kl_mean": 0.248993,
+    "ppl": 7.740555,
+    "ppl_ratio": 1.080867
+   }
+  },
+  "Q2_K": {
+   "unrefined": {
+    "kl_mean": 0.440221,
+    "ppl": 8.610027,
+    "ppl_ratio": 1.202277
+   },
+   "macaq_r": {
+    "kl_mean": 0.355888,
+    "ppl": 8.056992,
+    "ppl_ratio": 1.125053
+   }
+  },
+  "IQ2_M": {
+   "unrefined": {
+    "kl_mean": 0.45768,
+    "ppl": 8.605961,
+    "ppl_ratio": 1.201709
+   },
+   "macaq_r": {
+    "kl_mean": 0.399217,
+    "ppl": 8.415607,
+    "ppl_ratio": 1.175129
+   }
+  }
+ }
+}
