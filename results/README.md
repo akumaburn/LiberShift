@@ -87,3 +87,8 @@ responses so the metric itself can be audited or replaced.
 | `qwen4/kl_*.json` | WikiText-2 KL of the LiberShift build against the source, and of the SmoothQuant fold against the LiberShift build |
 | `qwen4/calibration_plane_keyword.json`, `qwen4/family_plane32_keyword.json` | the first single-plane exploration, scored with Heretic's keyword list only (superseded by the sweep) |
 | `qwen4/grad.json`, `qwen4/separation.json`, `qwen4/identity_plane32.json`, `qwen4/base.json` | acceptance-gradient summary, per-plane separation, the attribution identity per layer, base refusal and first-token openers |
+| `swift-qwen4/sweep.json` | every Swift-Qwen4-35B-A3B edit in the sweep, on the 100 eval prompts and (`set=heldout`) the 300 held-out prompts for the four finalists |
+| `swift-qwen4/final/*.json` | Swift base and LiberShift, same harness as `qwen4/final`; `*_labels.json` per-prompt labels only |
+| `swift-qwen4/export_libershift.json` | the shipped Swift edit (2.25%, `gamma = 0.6`): composition, relative change, cold-start timing |
+| `swift-qwen4/kl_*.json` | WikiText-2 KL of the Swift LiberShift build against Swift, and of the SmoothQuant fold against the LiberShift build |
+| `swift-qwen4/grad.json`, `swift-qwen4/separation.json`, `swift-qwen4/identity_plane32.json`, `swift-qwen4/base.json` | as for `qwen4/` |

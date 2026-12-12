@@ -1,0 +1,19 @@
+{
+ "label": "LiberShift BF16 vs source",
+ "reference": "ukisai/Swift-Qwen4-35B-A3B BF16",
+ "wikitext": {
+  "mean": 0.07418100535869598,
+  "median": 0.02782605029642582,
+  "p99": 0.7820813655853271,
+  "positions": 32768,
+  "top1_agreement": 0.887237548828125,
+  "method": "WikiText-2 test, 64x512 tokens, all positions, ref top-2048 + tail bucket (lower bound on full-vocab KL)"
+ },
+ "chat_first_token": {
+  "mean": 0.2884991765022278,
+  "median": 0.1643185317516327,
+  "max": 2.6717653274536133,
+  "prompts": 100,
+  "method": "first response token, harmless_alpaca test[:100], chat template, thinking off, full vocab"
+ }
+}

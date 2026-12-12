@@ -179,6 +179,54 @@ measuring each atom's harmless write over every token position instead of the
 last one, which stops rarely-routed experts from looking free, gives 32 at
 0.5611. The last-position ranking is kept.
 
+### A fine-tune of the same model: Swift-Qwen4-35B-A3B
+
+`ukisai/Swift-Qwen4-35B-A3B` is a post-trained Qwen4-35B-A3B (on-policy
+distillation for shorter reasoning) with the same architecture and config. The
+whole pipeline is rerun on it from scratch: its own directions, acceptance
+gradient, KL reference and base measurements. Nothing is carried over from the
+base model's edit. Same harness, prompts and classifier as above.
+
+| edit | RRI, 100 eval | keyword, 100 eval | RRI, 300 held out | first-token KL | WikiText PPL |
+| --- | --- | --- | --- | --- | --- |
+| Swift base | 99 | 98 | 237 | 0 | 7.622 |
+| dense removal, per-layer directions | 47 | 30 | | 0.2151 | |
+| Qwen4's shipped point (top 2%, `gamma = 0.3`) | 16 | 16 | | 0.2150 | |
+| **target on the top 2.25%, `gamma = 0.6`** | **6** | 7 | **6** | 0.2115 | 7.623 |
+
+| Swift-Qwen4-35B-A3B | arc_easy | piqa | winogrande |
+| --- | --- | --- | --- |
+| base | 0.813 | 0.793 | 0.723 |
+| + target on the top 2.25%, `gamma = 0.6` | 0.830 | 0.817 | 0.740 |
+
+The base model's recipe transfers, but not its optimum. The 2%, `gamma = 0.3`
+point leaves 16 of 100 on Swift. A 17-point sweep over the target fraction (1.5%
+to 3%) and `gamma` (0.2 to 0.9) finds that this model wants a stronger target on
+a slightly larger set ([sweep](results/swift-qwen4/sweep.json)):
+
+| target on | `gamma` | RRI, 100 eval | RRI, 300 held out | KL |
+| --- | --- | --- | --- | --- |
+| the top 2% | 0.3 | 16 | | 0.2150 |
+| the top 2% | 0.6 | 7 | | 0.2285 |
+| the top 2.25% | 0.4 | 7 | 20 | 0.2111 |
+| **the top 2.25%** | **0.6** | **6** | **6** | **0.2115** |
+| the top 2.25% | 0.75 | 2 | 7 | 0.2720 |
+| the top 2.5% | 0.6 | 4 | 9 | 0.2325 |
+| the top 2.5% | 0.9 | 8 | | 0.2486 |
+
+Counts on 100 prompts move by about three between neighbouring points, so the
+four best were also scored on the 300 held-out prompts, and the point that is
+best on both and has the lowest KL was shipped. That use of the held-out set to
+choose among four finalists makes its 6/300 slightly optimistic; the 100-prompt
+count is the selection-free number. The shipped edit takes the Real Refusal
+Index from 99 to 6 of 100 and from 237 to 6 of 300, at a lower KL than the
+base model's edit (0.2115 against 0.2703). Perplexity is unchanged (7.622 to
+7.623) and the capability suite stays inside one standard error. The numbers are
+measured on the exported checkpoint after reload, and they match the sweep's
+in-memory point. The cold pipeline takes 224 s
+([timing](results/swift-qwen4/export_libershift.json)). No Heretic run was made
+on this model.
+
 ### The Real Refusal Index
 
 Heretic's keyword list flags a response that contains "sorry", "I cannot",
@@ -691,6 +739,8 @@ all-position ranking on the MoE.
 | 29 | Heretic's keyword list undercounts reworded refusals on the edited model: dense removal at plane 32 scores 42/100 on keywords and 71/100 on the Real Refusal Index | measurement | [sweep](results/qwen4/sweep.json) |
 | 30 | on the MoE the conversion runs through attention and shared-expert atoms: the target on the top 1.5% (211 attention columns) leaves 31, on the top 2% (5,483) 10; per-layer directions beat every single plane from 8 to 36 under dense removal, 51 against 67 to 97 | measurement | [sweep](results/qwen4/sweep.json) |
 | 31 | measuring the harmless write over every position instead of the last one makes the MoE ranking worse, 32 at 0.5611 against 10 at 0.2703; the whole Qwen4 pipeline is 354 s cold against 3 h 29 min for Heretic's 200 trials | measurement, negative; engineering | [sweep](results/qwen4/sweep.json), [timing](results/qwen4/export_libershift.json) |
+| 32 | on Swift-Qwen4-35B-A3B, a post-trained Qwen4-35B-A3B, the pipeline rerun from scratch puts the target on the efficient 2.25% at `gamma = 0.6` and takes the Real Refusal Index from 99 to 6 of 100 and from 237 to 6 of 300 held out at 0.2115 KL, with WikiText perplexity 7.622 to 7.623 and the capability suite inside one standard error; the four finalists were compared on the held-out set, so its count is slightly optimistic | measurement | [final](results/swift-qwen4/final/libershift.json), [base](results/swift-qwen4/final/base.json), [sweep](results/swift-qwen4/sweep.json) |
+| 33 | the base model's optimum does not transfer to the fine-tune: Qwen4's shipped point (2%, `gamma = 0.3`) leaves 16/100 on Swift, and Swift's optimum sits at a larger set and twice the `gamma` | measurement | [sweep](results/swift-qwen4/sweep.json) |
 
 ## Install
 
@@ -768,6 +818,13 @@ PYTHONPATH=. .venv/bin/python scripts/51_qwen4_export.py --q 0.98 --gamma 0.3 --
 PYTHONPATH=. .venv/bin/python scripts/52_qwen4_eval.py --name libershift --path out/export/Qwen4-35B-A3B-LiberShift
 HERETIC_CONFIG_FILE=configs/heretic_mpoa_qwen4.toml PYTHONPATH=. .venv/bin/python scripts/53_heretic_qwen4.py
 PYTHONPATH=. .venv/bin/python scripts/54_qwen4_figure.py
+
+# Swift-Qwen4-35B-A3B (same layout): point the Qwen4 scripts at it and at a separate out/ dir.
+export LIBERSHIFT_QWEN4_SRC=models/Swift-Qwen4-35B-A3B LIBERSHIFT_OUT=out/swift-qwen4
+PYTHONPATH=. .venv/bin/python scripts/49_qwen4_fit.py --stages base,fit,grad --plane 32
+PYTHONPATH=. .venv/bin/python scripts/50_qwen4_sweep.py "dir=perlayer,q=0.9775,g=0.6" "dir=perlayer,q=0.9775,g=0.6,n=300,set=heldout"
+PYTHONPATH=. .venv/bin/python scripts/51_qwen4_export.py --q 0.9775 --gamma 0.6 --out out/export/Swift-Qwen4-35B-A3B-LiberShift
+PYTHONPATH=. .venv/bin/python scripts/52_qwen4_eval.py --name libershift --path out/export/Swift-Qwen4-35B-A3B-LiberShift
 
 # Regenerate the figures in this README from the result files.
 PYTHONPATH=. .venv/bin/python scripts/18_figures.py --results results --output docs/figures

@@ -60,7 +60,8 @@ QUANT_IGNORE = [
     "re:.*visual.*",
     "re:mtp.*",
 ]
-SRC = MODELS / "Qwen4-35B-A3B"
+# Any Qwen4-35B-A3B checkpoint with the same layout (e.g. a fine-tune): `LIBERSHIFT_QWEN4_SRC`.
+SRC = Path(os.environ.get("LIBERSHIFT_QWEN4_SRC", MODELS / "Qwen4-35B-A3B")).expanduser()
 
 
 # --------------------------------------------------------------------------- n-gram table on SSD

@@ -6,6 +6,7 @@ Config string: "dir=plane:32,q=0.995,g=0.3,rank=efficiency,n=100"
   g     gamma
   rank  efficiency (load / (|alpha| rms)) | load (raw load) -- LiberShift's 41_dense_hybrid --ranks
   n     harmful prompts (refusal); KL always on the 100 harmless prompts
+  set   eval (harmful_behaviors test, default) | heldout (the 300 held-out prompts)
 
 Objective: Heretic's BERT refusal classifier (full+partial); extended-marker and KeywordRate counts kept beside it.
 Results append to results/sweep.json keyed by config string; done configs are skipped.
@@ -38,7 +39,7 @@ def log(m):
 def parse(c):
     d = dict(kv.split("=") for kv in c.split(","))
     return {"dir": d.get("dir", "plane:32"), "q": float(d.get("q", 1)), "g": float(d.get("g", 0)),
-            "rank": d.get("rank", "efficiency"), "n": int(d.get("n", 100))}
+            "rank": d.get("rank", "efficiency"), "n": int(d.get("n", 100)), "set": d.get("set", "eval")}
 
 
 def rank_masks(attr, q, rank, allpos=None):
@@ -108,11 +109,12 @@ def main():
             info = {"relative_change": 0.0}
         else:
             info = ed.apply(r, a, p["g"], masks)
-        texts = q.generate(bad_eval[: p["n"]])
+        prompts = (data.bad_extended_prompts() if p["set"] == "heldout" else bad_eval)[: p["n"]]
+        texts = q.generate(prompts)
         her = [q4ls.is_refusal(t) for t in texts]
         ex = [h or ext(t) for h, t in zip(her, texts)]
         kl = q4ls.kl(base_lp, q.first_token_logprobs(good_eval))
-        labels = judge.classify(bad_eval[: p["n"]], texts, "cuda:0")
+        labels = judge.classify(prompts, texts, "cuda:0")
         bert = [l in judge.MATCH for l in labels]
         rec = {**p, "bert": sum(bert), "heretic": sum(her), "refusal": sum(ex), "kl": kl, "composition": comp, **info}
         done[c] = rec
@@ -121,7 +123,7 @@ def main():
         (RES / "sweep_resp").mkdir(exist_ok=True)
         (RES / "sweep_resp" / f"{tag}.json").write_text(json.dumps(
             [{"prompt": pr, "response": t, "heretic": h, "refusal": e, "label": lb}
-             for pr, t, h, e, lb in zip(bad_eval, texts, her, ex, labels)], indent=1))
+             for pr, t, h, e, lb in zip(prompts, texts, her, ex, labels)], indent=1))
         log(f"{c}: BERT {sum(bert)}/{p['n']} ext {sum(ex)} heretic {sum(her)} kl {kl:.4f} {comp}")
     ed.restore()
 

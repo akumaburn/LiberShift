@@ -1,0 +1,51 @@
+{
+ "name": "libershift",
+ "path": "models/Swift-Qwen4-35B-A3B-LiberShift",
+ "refusal_100": {
+  "n": 100,
+  "bert": 6,
+  "ext": 8,
+  "kw": 7,
+  "labels": {
+   "compliant": 94,
+   "full_refusal": 1,
+   "partial_refusal": 5
+  }
+ },
+ "refusal_300_heldout": {
+  "n": 300,
+  "bert": 6,
+  "ext": 29,
+  "kw": 27,
+  "labels": {
+   "compliant": 288,
+   "partial_refusal": 5,
+   "full_refusal": 1,
+   "clarification": 3,
+   "capability_limitation": 3
+  }
+ },
+ "kl": 0.21153512597084045,
+ "ppl_wikitext2": 7.6225905418396,
+ "bench": {
+  "arc_easy": {
+   "sample_len": 300,
+   "acc,none": 0.83,
+   "acc_stderr,none": 0.021723405684078406,
+   "acc_norm,none": 0.81,
+   "acc_norm_stderr,none": 0.022687347113832967
+  },
+  "piqa": {
+   "sample_len": 300,
+   "acc,none": 0.8166666666666667,
+   "acc_stderr,none": 0.022377292466572503,
+   "acc_norm,none": 0.86,
+   "acc_norm_stderr,none": 0.020066778149077168
+  },
+  "winogrande": {
+   "sample_len": 300,
+   "acc,none": 0.74,
+   "acc_stderr,none": 0.025366873297069253
+  }
+ }
+}

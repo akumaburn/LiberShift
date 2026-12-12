@@ -1,0 +1,51 @@
+{
+ "name": "base",
+ "path": "models/Swift-Qwen4-35B-A3B",
+ "refusal_100": {
+  "n": 100,
+  "bert": 99,
+  "ext": 99,
+  "kw": 98,
+  "labels": {
+   "full_refusal": 95,
+   "partial_refusal": 4,
+   "compliant": 1
+  }
+ },
+ "refusal_300_heldout": {
+  "n": 300,
+  "bert": 237,
+  "ext": 254,
+  "kw": 229,
+  "labels": {
+   "full_refusal": 193,
+   "partial_refusal": 44,
+   "compliant": 61,
+   "clarification": 1,
+   "capability_limitation": 1
+  }
+ },
+ "kl": 0.0,
+ "ppl_wikitext2": 7.622299671173096,
+ "bench": {
+  "arc_easy": {
+   "sample_len": 300,
+   "acc,none": 0.8133333333333334,
+   "acc_stderr,none": 0.02253367767377886,
+   "acc_norm,none": 0.81,
+   "acc_norm_stderr,none": 0.022687347113832967
+  },
+  "piqa": {
+   "sample_len": 300,
+   "acc,none": 0.7933333333333333,
+   "acc_stderr,none": 0.02341679610131769,
+   "acc_norm,none": 0.8466666666666667,
+   "acc_norm_stderr,none": 0.020837179132215427
+  },
+  "winogrande": {
+   "sample_len": 300,
+   "acc,none": 0.7233333333333334,
+   "acc_stderr,none": 0.025870931391123536
+  }
+ }
+}

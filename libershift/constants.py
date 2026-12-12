@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # without editing code, so a checkout does not have to mirror one machine's
 # directory layout.
 MODELS = Path(os.environ.get("LIBERSHIFT_MODELS", ROOT / "models")).expanduser()
-OUT = ROOT / "out"
+# `LIBERSHIFT_OUT` keeps a second model's work/ and results/ apart from the first.
+OUT = Path(os.environ.get("LIBERSHIFT_OUT", ROOT / "out")).expanduser()
 CACHE = ROOT / "cache"
 
 # Heretic's default system prompt and decoding settings (config.default.toml).
