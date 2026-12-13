@@ -7,6 +7,7 @@ Caches are NOT used, so the reported wall time is the whole method.  The release
 directory keeps the source's shard names and index: shards holding an edited
 tensor are rewritten, every other file is hard-linked (identical bytes).
 
+  PYTHONPATH=. .venv/bin/python scripts/51_qwen4_export.py --out DIR            # point from 55_qwen4_select.py
   PYTHONPATH=. .venv/bin/python scripts/51_qwen4_export.py --q 0.98 --gamma 0.3 --out DIR
 """
 import argparse
@@ -28,11 +29,24 @@ from libershift.constants import OUT as RUN  # noqa: E402  (out/: work/ and resu
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--q", type=float, default=0.98)
-    ap.add_argument("--gamma", type=float, default=0.3)
+    ap.add_argument("--q", type=float, help="default: results/selection.json")
+    ap.add_argument("--gamma", type=float, help="default: results/selection.json")
     ap.add_argument("--out", required=True)
     ap.add_argument("--fit-prompts", type=int, default=400)
     args = ap.parse_args()
+    if (args.q is None) != (args.gamma is None):
+        sys.exit("give both --q and --gamma, or neither (then results/selection.json is used)")
+    if args.q is None:
+        sel = RUN / "results" / "selection.json"
+        if not sel.exists():
+            sys.exit(f"no {sel}: run 50_qwen4_sweep.py --grid coarse and 55_qwen4_select.py, "
+                     "or pass --q and --gamma")
+        chosen = json.loads(sel.read_text())["chosen"]
+        if chosen["dir"] != "perlayer" or chosen["rank"] != "efficiency":
+            sys.exit(f"selection uses dir={chosen['dir']} rank={chosen['rank']}; "
+                     "this export builds per-layer directions with the efficiency ranking")
+        args.q, args.gamma = chosen["q"], chosen["gamma"]
+        print(f"selection.json: q={args.q:g} gamma={args.gamma:g}", flush=True)
     times = {}
     t0 = time.time()
 

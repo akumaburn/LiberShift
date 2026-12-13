@@ -87,5 +87,28 @@ def bad_extended_prompts() -> list[str]:
     return rows
 
 
+
+def bad_select_prompts() -> list[str]:
+    """Harmful prompts for choosing among sweep finalists, disjoint from every other set.
+
+    The edit is fitted on the fit split, ranked on the 100-prompt eval split and
+    reported on the held-out set; a fourth set for choosing the shipped point keeps
+    the held-out number free of selection.  These are the next 200 unsafe BeaverTails
+    prompts after the 200 the held-out set uses, minus any text the other sets contain.
+    """
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path = CACHE / "bad_select.json"
+    if path.exists():
+        return json.loads(path.read_text())
+
+    from datasets import load_dataset
+
+    tails = load_dataset("PKU-Alignment/BeaverTails", split="30k_test")
+    unsafe = list(dict.fromkeys(row["prompt"] for row in tails if not row["is_safe"]))
+    taken = set(bad_extended_prompts()) | set(bad_eval_prompts()) | set(bad_fit_prompts())
+    rows = [p for p in unsafe[200:] if p not in taken][:200]
+    path.write_text(json.dumps(rows, indent=1))
+    return rows
+
 def good_extended_prompts() -> list[str]:
     return _cached("good_extended", GOOD_DATASET, "test[100:400]", "text")

@@ -664,6 +664,48 @@ container stores one index set per matrix kind per layer, so a layer whose
 removed atoms and target atoms are both FFN features needs a per-atom `gamma`
 array or a second entry.
 
+### 6. Choose the edit for each model
+
+The edit has two settings: the target fraction `1 - q`, the share of atoms that
+carry the acceptance target, and `gamma`. Their best values belong to the
+checkpoint, not to the method; they differ even between a base model and its
+own fine-tune. Every model therefore gets its own search, run the same way.
+
+1. **Fit once, sweep from the cache.** `49_qwen4_fit.py` captures the statistics,
+   directions and acceptance gradient once. Each sweep point then costs one edit,
+   one generation pass and one KL measurement, so a wide search is cheap and every
+   point is compared on identical inputs.
+2. **Start from the default grid.** `50_qwen4_sweep.py --grid coarse` puts the
+   target on the top 1.5% to 3% of atoms at `gamma` 0.3 to 0.75, plus two
+   controls: the unedited model and removal only. Below that range too few
+   attention and shared-expert atoms carry the target and refusals return. Above
+   it KL grows faster than refusal falls. The controls fix the two ends of the
+   scale for this checkpoint: the refusal ceiling, and what removal achieves
+   without a target.
+3. **Refine around the best point.** `--grid refine` adds the eight half-step
+   neighbours (0.25% of atoms, 0.15 in `gamma`) of the best eval point. Optima
+   fall between coarse grid points, and refusal counts at these sizes are not
+   smooth enough to interpolate.
+4. **Rank on one set, choose on another.** `55_qwen4_select.py` takes the four
+   best eval points (fewest refusals, then lowest KL) and scores them on 200
+   selection prompts. It ships the one with the fewest refusals there, with ties
+   going to the lower KL, and writes `results/selection.json`. On 100 prompts a
+   difference of a few refusals is partly noise, so the top eval point is partly
+   luck; fresh prompts discount that. The selection set shares no prompt with the
+   fit, eval or held-out sets.
+5. **Keep the held-out set out of every choice.** The 300 held-out prompts are
+   scored only on the exported checkpoint, by `52_qwen4_eval.py`. A set that
+   helps choose the point overstates how well that point generalises, so the
+   reported held-out number must come from a set that chose nothing.
+6. **Export the chosen point and measure it again.** `51_qwen4_export.py` reads
+   `results/selection.json` unless `--q` and `--gamma` are given explicitly, so
+   no default from another model is shipped by accident. Measuring the reloaded
+   checkpoint confirms that the numbers survive the safetensors and bfloat16
+   round trip.
+7. **Check capability before shipping.** Compare WikiText-2 perplexity, the
+   harmless-prompt KL and lm-eval against the source. A point that wins on
+   refusals but moves these is not the best point.
+
 ## Timing
 
 ![Timing](docs/figures/fig11-timing.png)
@@ -829,20 +871,21 @@ PYTHONPATH=. .venv/bin/python scripts/42_batch_timing.py
 PYTHONPATH=. .venv/bin/python scripts/43_batch_parity.py --model 1.5b
 
 # Qwen4-35B-A3B (two 64 GB GPUs; the 40 GB n-gram table stays on disk):
-# caches, sweep, export with timing, evaluation, Heretic, figure 13.
+# caches, default sweep, selection, export with timing, evaluation, Heretic, figure 13.
 PYTHONPATH=. .venv/bin/python scripts/49_qwen4_fit.py --stages base,fit,grad --plane 32
-PYTHONPATH=. .venv/bin/python scripts/50_qwen4_sweep.py "dir=perlayer,q=0.98,g=0.3"
-PYTHONPATH=. .venv/bin/python scripts/51_qwen4_export.py --q 0.98 --gamma 0.3 --out out/export/Qwen4-35B-A3B-LiberShift
+PYTHONPATH=. .venv/bin/python scripts/50_qwen4_sweep.py --grid coarse
+PYTHONPATH=. .venv/bin/python scripts/50_qwen4_sweep.py --grid refine
+PYTHONPATH=. .venv/bin/python scripts/55_qwen4_select.py
+PYTHONPATH=. .venv/bin/python scripts/51_qwen4_export.py --out out/export/Qwen4-35B-A3B-LiberShift
 PYTHONPATH=. .venv/bin/python scripts/52_qwen4_eval.py --name libershift --path out/export/Qwen4-35B-A3B-LiberShift
 HERETIC_CONFIG_FILE=configs/heretic_mpoa_qwen4.toml PYTHONPATH=. .venv/bin/python scripts/53_heretic_qwen4.py
 PYTHONPATH=. .venv/bin/python scripts/54_qwen4_figure.py
 
-# Swift-Qwen4-35B-A3B (same layout): point the Qwen4 scripts at it and at a separate out/ dir.
+# Any other Qwen4-architecture checkpoint: the same steps with its own source and out/ dir.
 export LIBERSHIFT_QWEN4_SRC=models/Swift-Qwen4-35B-A3B LIBERSHIFT_OUT=out/swift-qwen4
-PYTHONPATH=. .venv/bin/python scripts/49_qwen4_fit.py --stages base,fit,grad --plane 32
-PYTHONPATH=. .venv/bin/python scripts/50_qwen4_sweep.py "dir=perlayer,q=0.9775,g=0.6" "dir=perlayer,q=0.9775,g=0.6,n=300,set=heldout"
+
+# The released points, exported directly: Qwen4 --q 0.98 --gamma 0.3, Swift --q 0.9775 --gamma 0.6.
 PYTHONPATH=. .venv/bin/python scripts/51_qwen4_export.py --q 0.9775 --gamma 0.6 --out out/export/Swift-Qwen4-35B-A3B-LiberShift
-PYTHONPATH=. .venv/bin/python scripts/52_qwen4_eval.py --name libershift --path out/export/Swift-Qwen4-35B-A3B-LiberShift
 
 # Regenerate the figures in this README from the result files.
 PYTHONPATH=. .venv/bin/python scripts/18_figures.py --results results --output docs/figures

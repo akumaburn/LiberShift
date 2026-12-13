@@ -6,12 +6,19 @@ Config string: "dir=plane:32,q=0.995,g=0.3,rank=efficiency,n=100"
   g     gamma
   rank  efficiency (load / (|alpha| rms)) | load (raw load) -- LiberShift's 41_dense_hybrid --ranks
   n     harmful prompts (refusal); KL always on the 100 harmless prompts
-  set   eval (harmful_behaviors test, default) | heldout (the 300 held-out prompts)
+  set   eval (harmful_behaviors test, default) | select (200 prompts for choosing
+        finalists, see 55_qwen4_select.py) | heldout (the 300 held-out prompts, report only)
+
+Default grids, instead of config strings:
+  --grid coarse   target on the top 1.5-3% (q 0.985-0.97) x gamma 0.3-0.75, plus the
+                  unedited and removal-only controls (18 points)
+  --grid refine   the eight half-step neighbours of the best eval point so far
 
 Objective: Heretic's BERT refusal classifier (full+partial); extended-marker and KeywordRate counts kept beside it.
 Results append to results/sweep.json keyed by config string; done configs are skipped.
 
   PYTHONPATH=. .venv/bin/python scripts/50_qwen4_sweep.py "cfg1" "cfg2" ...
+  PYTHONPATH=. .venv/bin/python scripts/50_qwen4_sweep.py --grid coarse
 """
 import json
 import sys
@@ -36,10 +43,45 @@ def log(m):
     print(f"[{time.time() - T0:7.0f}s] {m}", flush=True)
 
 
+SET_N = {"eval": 100, "select": 200, "heldout": 300}
+COARSE_Q = (0.985, 0.98, 0.975, 0.97)
+COARSE_G = (0.3, 0.45, 0.6, 0.75)
+STEP_Q, STEP_G = 0.0025, 0.15
+
+
 def parse(c):
     d = dict(kv.split("=") for kv in c.split(","))
+    s = d.get("set", "eval")
     return {"dir": d.get("dir", "plane:32"), "q": float(d.get("q", 1)), "g": float(d.get("g", 0)),
-            "rank": d.get("rank", "efficiency"), "n": int(d.get("n", 100)), "set": d.get("set", "eval")}
+            "rank": d.get("rank", "efficiency"), "n": int(d.get("n", SET_N[s])), "set": s}
+
+
+def cfg(q, g, d="perlayer"):
+    return f"dir={d},q={q:g},g={g:g}"
+
+
+def best_eval(done):
+    """Lowest refusal count on the eval set, then lowest KL; edited points only."""
+    rows = [r for r in done.values() if r["set"] == "eval" and r["dir"] != "none" and r["g"] > 0]
+    return min(rows, key=lambda r: (r["bert"], r["kl"])) if rows else None
+
+
+def grid(name, done):
+    if name == "coarse":
+        return (["dir=none,q=1,g=0", "dir=perlayer,q=1,g=0"]
+                + [cfg(q, g) for q in COARSE_Q for g in COARSE_G])
+    if name == "refine":
+        b = best_eval(done)
+        if b is None:
+            sys.exit("refine needs eval results; run --grid coarse first")
+        out = []
+        for dq in (-STEP_Q, 0, STEP_Q):
+            for dg in (-STEP_G, 0, STEP_G):
+                q, g = round(b["q"] + dq, 6), round(b["g"] + dg, 6)
+                if (dq or dg) and 0 < q < 1 and 0 < g <= 1:
+                    out.append(cfg(q, g, b["dir"]))
+        return out
+    sys.exit(f"unknown grid {name!r}: coarse | refine")
 
 
 def rank_masks(attr, q, rank, allpos=None):
@@ -62,8 +104,8 @@ def rank_masks(attr, q, rank, allpos=None):
 
 
 def main():
-    cfgs = sys.argv[1:]
     done = json.loads(OUT.read_text()) if OUT.exists() else {}
+    cfgs = grid(sys.argv[2], done) if sys.argv[1:2] == ["--grid"] else sys.argv[1:]
     cfgs = [c for c in cfgs if c not in done]
     if not cfgs:
         log("nothing to do")
@@ -109,7 +151,9 @@ def main():
             info = {"relative_change": 0.0}
         else:
             info = ed.apply(r, a, p["g"], masks)
-        prompts = (data.bad_extended_prompts() if p["set"] == "heldout" else bad_eval)[: p["n"]]
+        pool = {"eval": bad_eval, "select": data.bad_select_prompts(),
+                "heldout": data.bad_extended_prompts()}[p["set"]]
+        prompts = pool[: p["n"]]
         texts = q.generate(prompts)
         her = [q4ls.is_refusal(t) for t in texts]
         ex = [h or ext(t) for h, t in zip(her, texts)]
