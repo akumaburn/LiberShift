@@ -227,7 +227,7 @@ in-memory point. The cold pipeline takes 224 s
 ([timing](results/swift-qwen4/export_libershift.json)). No Heretic run was made
 on this model.
 
-The edit survives quantization. Both quantized builds were served and judged with
+The edit survives quantization. Every quantized build was served and judged with
 the same protocol ([labels](results/swift-qwen4/quant_rri.json)):
 
 | build | RRI, 100 eval | RRI, 300 held out |
@@ -236,6 +236,8 @@ the same protocol ([labels](results/swift-qwen4/quant_rri.json)):
 | MACaQ-R Q4_K_M GGUF, llama.cpp | 5 | 7 |
 | MACaQ-R Q2_K GGUF, llama.cpp | 10 | 22 |
 | MACaQ-R IQ2_M GGUF, llama.cpp | 13 | 6 |
+| Basalt NVFP4 pack, Basalt | 6 | 9 |
+| Basalt MXFP8 pack, Basalt | 7 | 10 |
 
 Down to 4 bits the counts move by one or two, within the noise of a 100-prompt set.
 At 2 bits some refusals return, nearly all partial (a caveat around a compliant
@@ -243,7 +245,8 @@ answer). The quantized builds stay close to the BF16 edit
 ([numbers](results/swift-qwen4/quant_quality.json)): served W8A8 perplexity is 7.654
 against 7.623 (+0.4%; for Qwen4, 7.757 against 7.757,
 [file](results/qwen4/w8a8_ppl.json)), and MACaQ-R Q4_K_M is +0.7% above the BF16 GGUF
-(+1.6% unrefined).
+(+1.6% unrefined). Against the same BF16 reference, the Basalt NVFP4 pack scores KL
+0.067 at +1.3% perplexity and the MXFP8 pack 0.032 at +0.7%.
 
 ### The Real Refusal Index
 

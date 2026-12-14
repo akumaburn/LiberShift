@@ -133,5 +133,24 @@
     "ppl_ratio": 1.175129
    }
   }
+ },
+ "basalt": {
+  "note": "Basalt v0.7.3 tools/ppl_gate.py through the engine's decode path, against the same BF16 llama.cpp KL base (WikiText-2 test, 80x512 tokens, base perplexity 7.1614).",
+  "NVFP4": {
+   "kl_mean": 0.06734,
+   "kl_median": 0.02717,
+   "ppl": 7.2511,
+   "ppl_ratio": 1.012525,
+   "same_top1": 0.8904,
+   "size_bytes": 34384266803
+  },
+  "MXFP8": {
+   "kl_mean": 0.03242,
+   "kl_median": 0.01338,
+   "ppl": 7.2111,
+   "ppl_ratio": 1.00694,
+   "same_top1": 0.9219,
+   "size_bytes": 61871689003
+  }
  }
 }
