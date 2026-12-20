@@ -88,6 +88,23 @@
    "positions": 8192,
    "ppl_ref": 9.46829014071538,
    "ppl_cand": 9.63091996298436
+  },
+  "fp8_kv_cache": {
+   "vs_same_weights_bf16_kv": {
+    "kl_top20": 0.0009988880597887446,
+    "top1_agree": 0.9814453125,
+    "positions": 8192,
+    "ppl_ref": 9.63091996298436,
+    "ppl_cand": 9.643831166790768
+   },
+   "vs_native_bf16_kv": {
+    "kl_top20": 0.014528551421225432,
+    "top1_agree": 0.9310302734375,
+    "positions": 8192,
+    "ppl_ref": 9.46829014071538,
+    "ppl_cand": 9.643831166790768
+   },
+   "comment": "--kv-cache-dtype fp8_ds_mla on the W4A16 build. The first row isolates the cache dtype: identical weights, served once with a BF16 cache and once with FP8. Its KL is about 15x below what the INT4 weights themselves cost, so on this architecture a lower-precision KV cache buys context far more cheaply than lower-precision weights."
   }
  },
  "gptq": {

@@ -1,0 +1,44 @@
+{
+ "note": "How the NemoChonk LiberShift W4A16 build serves on 2x CMP 170HX (Ampere SM 8.0, 64 GB each, PCIe Gen 2 x4) under a patched vLLM nightly. Decode is total output tok/s on the 'lists' prompt; prefill is the server's own prompt_tokens over wall time, with a unique random header per prompt so prefix caching cannot serve a later run from an earlier one. KV pools are what vLLM reports at --gpu-memory-utilization 0.98.",
+ "parallelism": {
+  "tp2": {
+   "decode_u1": 49.8,
+   "decode_u16": 363.8,
+   "prefill_9902": 1584.6,
+   "kv_pool": 2889858
+  },
+  "one_card": {
+   "decode_u1": 86.6,
+   "prefill_9902": 4254.7,
+   "kv_pool_bf16": 543353,
+   "kv_pool_fp8": 794858
+  },
+  "dp2": {
+   "decode_u1": 67.0,
+   "decode_u16": 708.9,
+   "prefill_9902": 3941.0
+  },
+  "comment": "Tensor-parallelism is the slowest of the three here because it all-reduces activations every layer across a ~2 GB/s link; it does hold the largest KV pool, since splitting the weights leaves more room for cache. Data-parallelism has no cross-card traffic at all. Check the link before assuming -tp is the default worth having."
+ },
+ "speculative_decoding": {
+  "method": "mtp, num_speculative_tokens=3",
+  "decode_u1": {
+   "native_tp2": 85.4,
+   "w8a8_tp2": 61.8,
+   "w4a16_tp2": 88.9,
+   "w4a16_one_card": 146.3
+  },
+  "gain_over_undrafted": {
+   "native_tp2": 1.88,
+   "w8a8_tp2": 1.32,
+   "w4a16_tp2": 1.79,
+   "w4a16_one_card": 1.69
+  },
+  "acceptance": {
+   "draft_tokens_kept": 0.414,
+   "tokens_per_draft_of_3": 1.24
+  },
+  "kv_pool_one_card_fp8_with_mtp": 372485,
+  "comment": "Worth 1.3-1.9x on vLLM, against a halving of throughput in llama.cpp on the same model. The INT8 build gains least, and is the only one whose draft head is quantized. Drafting also halves the KV pool, so on a card it trades against per-stream context rather than adding to the speedup for free."
+ }
+}

@@ -335,6 +335,28 @@ behaviour here at all — vLLM native, INT8 and INT4 land at 10.7%, 10.3% and 9.
 of 300, inside sampling noise of each other
 ([numbers](results/nemochonk/engine_comparison.json)).
 
+**A lower-precision KV cache can be far cheaper than lower-precision weights.**
+On this architecture an FP8 (`fp8_ds_mla`) cache holds 1.46x the context per card --
+795k tokens instead of 543k on one 64 GB card -- for a top-20 KL of **0.0010**
+against the identical weights served with a BF16 cache, and 0.13% more perplexity.
+The INT4 weights on the same build cost 0.0146, about fifteen times more. A cache is
+read once per step rather than multiplied through every layer, so its precision buys
+context at a much better rate; measure it before giving up weight precision for room.
+Two things make this easy to miss. A backend may accept only its own FP8 format and
+reject the generic `fp8_e4m3`/`fp8_e5m2` on every GPU, so "unsupported" can mean the
+flag was wrong; and a Triton error naming `fp8e4nv` is a toolchain limit rather than
+a hardware one, since E4M3 is 1 sign, 4 exponent and 3 mantissa bits and converts
+with shifts and masks on any card ([numbers](results/nemochonk/serving.json)).
+
+**A draft head is not a free speedup.** The model's MTP block is worth 1.3-1.9x on
+vLLM (and *halves* throughput in llama.cpp on the same model, so this is an engine
+property, not a model one), keeping 41% of its drafted tokens. But it also halves the
+KV pool, so on a fixed card it trades against per-stream context: the same card holds
+three 256k-token streams without drafting, or one 372k stream with it. Of the three
+builds, only the INT8 one quantizes its draft head, and only it gains noticeably less
+(1.32x against 1.79x for INT4), which is worth knowing before quantizing a draft head
+that never runs in an ordinary forward pass anyway.
+
 ### The Real Refusal Index
 
 Heretic's keyword list flags a response that contains "sorry", "I cannot",
