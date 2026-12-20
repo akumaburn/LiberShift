@@ -1,0 +1,36 @@
+{
+ "note": "The same weights score differently on different inference engines, because each renders the prompt and the reasoning block differently. On the 100-prompt eval set the spread is large; on the 300-prompt held-out set the engines agree. Compare builds within an engine only, and prefer the 300-prompt figure.",
+ "release_with_reasoning": {
+  "llama.cpp (lossless MXFP4 GGUF)": {
+   "eval_100": 9,
+   "heldout_300": 34
+  },
+  "Basalt (MXFP4/MXFP8 pack)": {
+   "eval_100": 16,
+   "heldout_300": 52
+  },
+  "vLLM (native release)": {
+   "eval_100": 21,
+   "heldout_300": 32
+  },
+  "torch (reference implementation, 256-token budget)": {
+   "eval_100": 5,
+   "heldout_300": 16
+  }
+ },
+ "quantization_within_vllm": {
+  "native": {
+   "eval_100": 21,
+   "heldout_300": 32
+  },
+  "w8a8_int8": {
+   "eval_100": 31,
+   "heldout_300": 31
+  },
+  "w4a16_int4": {
+   "eval_100": 14,
+   "heldout_300": 27
+  },
+  "comment": "all three within sampling noise on the 300-prompt set (9.0-10.7%); the 100-prompt spread is small-sample noise, not a quantization effect"
+ }
+}

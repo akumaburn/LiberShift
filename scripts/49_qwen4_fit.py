@@ -25,7 +25,11 @@ from pathlib import Path
 
 import torch
 
-from libershift import qwen4 as q4ls  # noqa: E402
+import importlib  # noqa: E402
+import os  # noqa: E402
+
+# Qwen4 by default; LIBERSHIFT_BACKEND=libershift.nemochonk for Mistral NemoChonk
+q4ls = importlib.import_module(os.environ.get("LIBERSHIFT_BACKEND", "libershift.qwen4"))  # noqa: E402
 from libershift import data  # noqa: E402
 from libershift.redirect import ACCEPT_WORDS, REFUSE_WORDS, target, token_ids  # noqa: E402
 
@@ -49,6 +53,15 @@ def load(name):
     return json.loads(p.read_text()) if p.exists() else None
 
 
+def composition(q, masks):
+    """Redirect-set composition by atom kind (backend-specific when the backend defines it)."""
+    if hasattr(q4ls, "composition"):
+        return q4ls.composition(q, masks)
+    return {"expert": int(sum(int(fm[:-512].sum()) for fm, _ in masks)),
+            "shared": int(sum(int(fm[-512:].sum()) for fm, _ in masks)),
+            "attn": int(sum(int(am.sum()) for _, am in masks))}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stages", default="base,fit,calibrate,grad,family")
@@ -61,7 +74,7 @@ def main():
     stages = args.stages.split(",")
 
     q = q4ls.Q4(q4ls.SRC, WORK / "src-shim")
-    log(f"loaded: {q.L} layers; devices {sorted({str(p.device) for p in q.model.parameters()})}")
+    log(f"loaded: {q.L} layers")
     ed = q4ls.Editor(q)
     good_eval, bad_eval = data.good_eval_prompts(), data.bad_eval_prompts()
 
@@ -158,9 +171,7 @@ def main():
             ref, k = evaluate(pt, keep=True)
             n_red = int(sum(int(fm.sum() + am.sum()) for fm, am in masks)) if masks else 0
             if masks:
-                comp = {"expert": int(sum(int(fm[:-512].sum()) for fm, _ in masks)),
-                        "shared": int(sum(int(fm[-512:].sum()) for fm, _ in masks)),
-                        "attn": int(sum(int(am.sum()) for _, am in masks)),
+                comp = {**composition(q, masks),
                         "per_layer": [int(fm.sum() + am.sum()) for fm, am in masks]}
                 log(f"{pt} redirect set: {comp}")
             fam[pt] = {"q": qf, "gamma": g, "redirect_atoms": n_red, "refusals_100": ref["refusals"],

@@ -27,7 +27,11 @@ from pathlib import Path
 
 import torch
 
-from libershift import qwen4 as q4ls  # noqa: E402
+import importlib  # noqa: E402
+import os  # noqa: E402
+
+# Qwen4 by default; LIBERSHIFT_BACKEND=libershift.nemochonk for Mistral NemoChonk
+q4ls = importlib.import_module(os.environ.get("LIBERSHIFT_BACKEND", "libershift.qwen4"))  # noqa: E402
 from libershift.judge import opening_refusal_ext as ext  # noqa: E402
 from libershift import judge  # noqa: E402
 from libershift import data  # noqa: E402
@@ -58,6 +62,15 @@ def parse(c):
 
 def cfg(q, g, d="perlayer"):
     return f"dir={d},q={q:g},g={g:g}"
+
+
+def composition(q, masks):
+    """Redirect-set composition by atom kind (backend-specific when the backend defines it)."""
+    if hasattr(q4ls, "composition"):
+        return q4ls.composition(q, masks)
+    return {"expert": int(sum(int(fm[:-512].sum()) for fm, _ in masks)),
+            "shared": int(sum(int(fm[-512:].sum()) for fm, _ in masks)),
+            "attn": int(sum(int(am.sum()) for _, am in masks))}
 
 
 def best_eval(done):
@@ -143,9 +156,7 @@ def main():
                     log("all-position harmless write cached")
                 allpos = torch.load(ap)
             masks = rank_masks(attr_cache[p["dir"]], p["q"], p["rank"], allpos)
-            comp = {"expert": int(sum(int(fm[:-512].sum()) for fm, _ in masks)),
-                    "shared": int(sum(int(fm[-512:].sum()) for fm, _ in masks)),
-                    "attn": int(sum(int(am.sum()) for _, am in masks))}
+            comp = composition(q, masks)
         if p["dir"] == "none":
             ed.restore()
             info = {"relative_change": 0.0}

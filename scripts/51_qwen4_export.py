@@ -20,11 +20,24 @@ from pathlib import Path
 
 import torch
 
-from libershift import qwen4 as q4ls  # noqa: E402
+import importlib  # noqa: E402
+import os  # noqa: E402
+
+# Qwen4 by default; LIBERSHIFT_BACKEND=libershift.nemochonk for Mistral NemoChonk
+q4ls = importlib.import_module(os.environ.get("LIBERSHIFT_BACKEND", "libershift.qwen4"))  # noqa: E402
 from libershift import data  # noqa: E402
 from libershift.redirect import ACCEPT_WORDS, REFUSE_WORDS, target, token_ids  # noqa: E402
 
 from libershift.constants import OUT as RUN  # noqa: E402  (out/: work/ and results/ live here)
+
+
+def composition(q, masks):
+    """Redirect-set composition by atom kind (backend-specific when the backend defines it)."""
+    if hasattr(q4ls, "composition"):
+        return q4ls.composition(q, masks)
+    return {"expert": int(sum(int(fm[:-512].sum()) for fm, _ in masks)),
+            "shared": int(sum(int(fm[-512:].sum()) for fm, _ in masks)),
+            "attn": int(sum(int(am.sum()) for _, am in masks))}
 
 
 def main():
@@ -69,6 +82,14 @@ def main():
     masks = q4ls.rank_redirect(attr, args.q)
     mark("attribute_and_rank")
     ed = q4ls.Editor(q)
+    if hasattr(q4ls, "export_checkpoint"):
+        keep = {}
+        info = ed.apply(r, a, args.gamma, masks, keep=keep)
+        mark("edit")
+        report = q4ls.export_checkpoint(q, Path(args.out), keep)
+        mark("write_checkpoint")
+        finish(q, masks, info, score, times, t0, args, len(keep), len(report))
+        return
     info = ed.apply(r, a, args.gamma, masks)
     params = {}
     for l in range(q.L):
@@ -114,14 +135,16 @@ def main():
         del tensors
         print(f"  wrote {shard} ({len(names)} edited tensors)", flush=True)
     mark("write_checkpoint")
+    finish(q, masks, info, score, times, t0, args, len(params), len(by_shard))
+
+
+def finish(q, masks, info, score, times, t0, args, n_tensors, n_shards):
     n_red = int(sum(int(fm.sum() + am.sum()) for fm, am in masks))
     n_atoms = int(sum(fm.numel() + am.numel() for fm, am in masks))
     rec = {"method": "LiberShift", "direction": "per-layer", "q": args.q, "gamma": args.gamma,
            "atoms": n_atoms, "redirect_atoms": n_red,
-           "composition": {"expert": int(sum(int(fm[:-512].sum()) for fm, _ in masks)),
-                           "shared": int(sum(int(fm[-512:].sum()) for fm, _ in masks)),
-                           "attn": int(sum(int(am.sum()) for _, am in masks))},
-           "edited_tensors": len(params), "rewritten_shards": len(by_shard),
+           "composition": composition(q, masks),
+           "edited_tensors": n_tensors, "rewritten_shards": n_shards,
            "mean_acceptance_score_base": score, **info, "timing_s": times,
            "total_s": round(time.time() - t0, 1)}
     (RUN / "results/export_libershift.json").write_text(json.dumps(rec, indent=1))

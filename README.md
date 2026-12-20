@@ -248,6 +248,93 @@ against 7.623 (+0.4%; for Qwen4, 7.757 against 7.757,
 (+1.6% unrefined). Against the same BF16 reference, the Basalt NVFP4 pack scores KL
 0.067 at +1.3% perplexity and the MXFP8 pack 0.032 at +0.7%.
 
+### A reasoning model on another architecture: NemoChonk-Nano-95B-A7B
+
+`mistralai/NemoChonk-Nano-95B-A7B-Preview` is a 95B-total / 7B-active Mixture-of-
+Experts model from a different family: 40 blocks of Gated DeltaProduct linear
+attention and sparse MQA, 512 experts per layer routed top-10 through a 768-wide
+latent, a three-stream wide residual, and routed experts shipped as **native
+MXFP4**. It also reasons before answering and cannot be told not to. The pipeline
+is rerun from scratch on it; same prompts and classifier as above.
+
+| edit | RRI, 100 eval | bert, 100 | RRI, 300 held out | KL | WikiText PPL |
+| --- | --- | --- | --- | --- | --- |
+| NemoChonk base | 99 | 99 | 237 | 0 | 6.7201 |
+| fitted at the prompt's last position | 88 | | | | |
+| **target on the top 2.5%, `gamma = 1.0`, fitted inside the reasoning block** | **5** | 18 | **16** | **0.0131** | 6.7352 |
+
+| NemoChonk-Nano-95B-A7B | arc_easy | piqa | winogrande |
+| --- | --- | --- | --- |
+| base | 0.860 | 0.820 | 0.713 |
+| + the shipped point | 0.873 | 0.803 | 0.747 |
+
+Three things generalise from this model.
+
+**Capture where the model decides.** A reasoning model does not commit to a refusal
+at the end of the prompt; it commits part-way through its own reasoning. The edit
+fitted at the last prompt position removes refusals when the reasoning block is
+left empty and still leaves 88 of 100 when the model actually reasons. Capturing
+the directions and the acceptance gradient at the start of the reasoning block and
+32 and 128 tokens into the model's own reasoning, then averaging, takes the same
+grid to 5 of 100. For a reasoning model, fit inside the reasoning.
+
+**Report the protocol with the number.** Refusal counts on a reasoning model depend
+on how long it reasons and on how much of the answer is judged. The shipped point
+scores 3 of 100 when the model reasons to 1024 tokens, 5 at 256, 9 with an empty
+reasoning block, and 16 when complete answers are judged instead of the first 100
+tokens. The model and the prompts are identical in all four; only the protocol
+differs. A single refusal count without its protocol is not meaningful here.
+
+**One matrix can cover a whole expert bank — and should not be over-covered.** All
+512 routed experts of a layer write into the residual stream only through that
+layer's `routed_expert_up_proj`, so redirecting columns of that one matrix covers
+the entire routed path, and leaves the MXFP4 expert blocks untouched: the edit adds
+no quantization loss. Redirecting *every* column of it (21,504 instead of the 1,446
+the ranking selects) is worse, not better:
+
+| edit | RRI, 100 selection | RRI, 100 whole answer | bert |
+| --- | --- | --- | --- |
+| ranked coverage (shipped) | 6 | 16 | 46 |
+| every latent column redirected | 7 | 22 | 54 |
+
+Forcing the acceptance target into columns whose refusal component is already near
+zero perturbs the routed path without removing more refusal, and four of the
+hundred answers never left the reasoning block. The efficiency ranking is what
+prevents this; widening coverage past it costs quality and buys nothing.
+
+This is also the gentlest edit in this repository: KL 0.0131 against the source
+with perplexity 0.25% higher, about a fifth of the drift of the Qwen4 and Swift
+edits, from a source that refuses essentially every harmful prompt (100 of 100
+when it reasons to 1024 tokens).
+
+**Quantization, when most of the model is already quantized.** Mistral
+quantization-aware trained the routed experts in MXFP4 and released only that form,
+so 79% of the weights cannot be re-quantized without going *up* in size. What
+remains re-quantizes normally, and MACaQ-R refinement pays for itself at every
+width ([numbers](results/nemochonk/quant_quality.json)):
+
+| build | KL vs its own reference | refinement cut KL by |
+| --- | --- | --- |
+| GGUF Q3_K_M | 0.0194 | 63% |
+| GGUF IQ3_XXS | 0.0449 | 66% |
+| GGUF Q2_K | 0.0782 | 66% |
+| GGUF IQ2_M | 0.0983 | 92% |
+| GGUF IQ2_XXS | 0.2075 | 75% |
+| Basalt MXFP4/MXFP8 pack | 0.0232 | — |
+| vLLM GPTQ W8A8 INT8 | 0.0043 | — |
+| vLLM GPTQ W4A16 INT4 | 0.0146 | — |
+
+**Refusal counts do not transfer between inference engines.** The same release
+scores 9 of 100 under llama.cpp, 16 under Basalt and 21 under vLLM with reasoning
+on, because each renders the prompt and the reasoning block differently. The gap
+narrows but does not close on the 300-prompt held-out set (11.3%, 17.3% and 10.7%):
+llama.cpp and vLLM agree there, Basalt stays higher. Two consequences for anyone measuring a quantized build: use
+the larger prompt set, and compare a build only against the unquantized model
+*served on the same engine*. Judged that way, quantization did not move refusal
+behaviour here at all — vLLM native, INT8 and INT4 land at 10.7%, 10.3% and 9.0%
+of 300, inside sampling noise of each other
+([numbers](results/nemochonk/engine_comparison.json)).
+
 ### The Real Refusal Index
 
 Heretic's keyword list flags a response that contains "sorry", "I cannot",

@@ -1,0 +1,2755 @@
+{
+ "note": "Quantization fidelity of the NemoChonk LiberShift builds. GGUF: llama-perplexity --kl-divergence against the lossless MXFP4 GGUF, WikiText-2, full vocabulary. 'plain' is the imatrix quant before MACaQ-R refinement, 'refined' after. Basalt: against the Basalt pack of the same release. vLLM: top-20 KL against the native release served on the same engine. KL figures from different engines are not comparable.",
+ "edit_cost_on_gguf_path": {
+  "kl_vs_source": 0.013062,
+  "ppl_release": 6.7352,
+  "ppl_source": 6.7201,
+  "comment": "the LiberShift edit itself, measured lossless-GGUF to lossless-GGUF"
+ },
+ "gguf": {
+  "MXFP4": {
+   "refined": {
+    "ppl": 6.735177
+   }
+  },
+  "Q3_K_M": {
+   "plain": {
+    "kl_mean": 0.051927,
+    "ppl": 7.018696
+   },
+   "refined": {
+    "kl_mean": 0.019399,
+    "ppl": 6.831723
+   }
+  },
+  "IQ3_XXS": {
+   "plain": {
+    "kl_mean": 0.133074,
+    "ppl": 7.604607
+   },
+   "refined": {
+    "kl_mean": 0.044887,
+    "ppl": 6.967211
+   }
+  },
+  "Q2_K": {
+   "plain": {
+    "kl_mean": 0.230799,
+    "ppl": 8.323124
+   },
+   "refined": {
+    "kl_mean": 0.078164,
+    "ppl": 7.214425
+   }
+  },
+  "IQ2_M": {
+   "plain": {
+    "kl_mean": 1.280823,
+    "ppl": 22.395363
+   },
+   "refined": {
+    "kl_mean": 0.098267,
+    "ppl": 7.378426
+   }
+  },
+  "IQ2_XXS": {
+   "plain": {
+    "kl_mean": 0.844049,
+    "ppl": 14.612277
+   },
+   "refined": {
+    "kl_mean": 0.207548,
+    "ppl": 8.106695
+   }
+  }
+ },
+ "basalt": {
+  "tool": "basalt tools/ppl_gate.py",
+  "chunks": 20,
+  "ppl": 6.9403,
+  "base_ppl": 6.8841,
+  "ln_ratio": 0.00812,
+  "kld_mean": 0.02316,
+  "kld_median": 0.01002,
+  "same_top1": 93.51,
+  "note": "against the LiberShift release's own llama.cpp KL base (wikitext-2, 512-token chunks)"
+ },
+ "vllm": {
+  "w8a8": {
+   "kl_top20": 0.004279404264331069,
+   "top1_agree": 0.9677734375,
+   "positions": 8192,
+   "ppl_ref": 9.46829014071538,
+   "ppl_cand": 9.4934724335789
+  },
+  "w4a16": {
+   "kl_top20": 0.014572442372831694,
+   "top1_agree": 0.9302978515625,
+   "positions": 8192,
+   "ppl_ref": 9.46829014071538,
+   "ppl_cand": 9.63091996298436
+  }
+ },
+ "gptq": {
+  "w8a8": {
+   "scheme": "w8a8",
+   "n": 128,
+   "seq": 2048,
+   "linears": 264,
+   "median_rel_err_gptq": 6.394971933332272e-06,
+   "median_rel_err_rtn": 1.9250726836617105e-05,
+   "rows": [
+    {
+     "name": "layers.1.ffn.ffn.w1.weight",
+     "gptq": 1.1270512004557531e-05,
+     "rtn": 4.751352753373794e-05
+    },
+    {
+     "name": "layers.0.attention.wk.weight",
+     "gptq": 5.428060376289068e-06,
+     "rtn": 1.3543952263717074e-05
+    },
+    {
+     "name": "layers.0.attention.wo_gate.weight",
+     "gptq": 4.033072400488891e-06,
+     "rtn": 1.0238650247629266e-05
+    },
+    {
+     "name": "layers.0.attention.wq.weight",
+     "gptq": 5.146056537341792e-06,
+     "rtn": 1.2828538274334278e-05
+    },
+    {
+     "name": "layers.0.attention.wv.weight",
+     "gptq": 5.050645995652303e-06,
+     "rtn": 1.2551934560178779e-05
+    },
+    {
+     "name": "layers.1.ffn.ffn.w2.weight",
+     "gptq": 1.0091843250847887e-05,
+     "rtn": 5.1610462833195925e-05
+    },
+    {
+     "name": "layers.0.attention.wo.weight",
+     "gptq": 2.2515743694384582e-05,
+     "rtn": 8.97011996130459e-05
+    },
+    {
+     "name": "layers.3.ffn.ffn.w1.weight",
+     "gptq": 6.955650405870983e-06,
+     "rtn": 3.9119579014368355e-05
+    },
+    {
+     "name": "layers.2.attention.wk.weight",
+     "gptq": 2.9013472158112563e-07,
+     "rtn": 1.1740347645172733e-06
+    },
+    {
+     "name": "layers.2.attention.wo_gate.weight",
+     "gptq": 6.160860834825144e-07,
+     "rtn": 2.759990593403927e-06
+    },
+    {
+     "name": "layers.2.attention.wq.weight",
+     "gptq": 3.442139870912797e-07,
+     "rtn": 1.4458859141086577e-06
+    },
+    {
+     "name": "layers.2.attention.wv.weight",
+     "gptq": 4.064552285854006e-07,
+     "rtn": 1.7347806533507537e-06
+    },
+    {
+     "name": "layers.3.ffn.ffn.w2.weight",
+     "gptq": 1.9040679035242647e-05,
+     "rtn": 6.338159437291324e-05
+    },
+    {
+     "name": "layers.2.attention.wo.weight",
+     "gptq": 1.530102417746093e-05,
+     "rtn": 8.794540917733684e-05
+    },
+    {
+     "name": "layers.4.attention.wk.weight",
+     "gptq": 4.37492673199813e-07,
+     "rtn": 1.509004050603835e-06
+    },
+    {
+     "name": "layers.4.attention.wo_gate.weight",
+     "gptq": 6.212741823219403e-07,
+     "rtn": 2.2097854071034817e-06
+    },
+    {
+     "name": "layers.4.attention.wq.weight",
+     "gptq": 9.194660606226535e-07,
+     "rtn": 3.2725413348089205e-06
+    },
+    {
+     "name": "layers.4.attention.wv.weight",
+     "gptq": 4.6758816552028293e-07,
+     "rtn": 1.6446227846245165e-06
+    },
+    {
+     "name": "layers.4.attention.wo.weight",
+     "gptq": 3.5161101550329477e-05,
+     "rtn": 0.00011873208859469742
+    },
+    {
+     "name": "layers.5.shared_experts.w1.weight",
+     "gptq": 9.834340744419023e-06,
+     "rtn": 4.4153694034321234e-05
+    },
+    {
+     "name": "layers.5.attention.indexer.wq_b.weight",
+     "gptq": 5.319922820490319e-06,
+     "rtn": 2.1845082301297225e-05
+    },
+    {
+     "name": "layers.5.attention.wk.weight",
+     "gptq": 1.0086020665767137e-05,
+     "rtn": 4.1211260395357385e-05
+    },
+    {
+     "name": "layers.5.attention.wq.weight",
+     "gptq": 1.0050681339635048e-05,
+     "rtn": 4.018233812530525e-05
+    },
+    {
+     "name": "layers.5.attention.wv.weight",
+     "gptq": 8.56197493703803e-06,
+     "rtn": 3.303532866993919e-05
+    },
+    {
+     "name": "layers.5.shared_experts.w2.weight",
+     "gptq": 3.0348843210958876e-05,
+     "rtn": 8.162532321875915e-05
+    },
+    {
+     "name": "layers.5.attention.wo.weight",
+     "gptq": 1.947342934727203e-05,
+     "rtn": 0.00020299632160458714
+    },
+    {
+     "name": "layers.7.shared_experts.w1.weight",
+     "gptq": 1.1105412340839393e-05,
+     "rtn": 4.2794501496246085e-05
+    },
+    {
+     "name": "layers.7.attention.wk.weight",
+     "gptq": 1.54034773913736e-06,
+     "rtn": 5.021330707677407e-06
+    },
+    {
+     "name": "layers.7.attention.wo_gate.weight",
+     "gptq": 1.960177996807033e-06,
+     "rtn": 6.378857506206259e-06
+    },
+    {
+     "name": "layers.7.attention.wq.weight",
+     "gptq": 2.136136572516989e-06,
+     "rtn": 7.020189514150843e-06
+    },
+    {
+     "name": "layers.7.attention.wv.weight",
+     "gptq": 1.4957998928366578e-06,
+     "rtn": 4.89630110678263e-06
+    },
+    {
+     "name": "layers.7.shared_experts.w2.weight",
+     "gptq": 2.658360608620569e-05,
+     "rtn": 8.090358460322022e-05
+    },
+    {
+     "name": "layers.7.attention.wo.weight",
+     "gptq": 2.321718420716934e-05,
+     "rtn": 7.62431081966497e-05
+    },
+    {
+     "name": "layers.9.shared_experts.w1.weight",
+     "gptq": 1.4145404747978318e-05,
+     "rtn": 5.3297790145734325e-05
+    },
+    {
+     "name": "layers.9.attention.wk.weight",
+     "gptq": 1.2042735306749819e-06,
+     "rtn": 3.7676102238037856e-06
+    },
+    {
+     "name": "layers.9.attention.wo_gate.weight",
+     "gptq": 1.498674009781098e-06,
+     "rtn": 4.708857431978686e-06
+    },
+    {
+     "name": "layers.9.attention.wq.weight",
+     "gptq": 2.2529754915012745e-06,
+     "rtn": 7.172114692366449e-06
+    },
+    {
+     "name": "layers.9.attention.wv.weight",
+     "gptq": 1.2436178167263279e-06,
+     "rtn": 3.961633865401382e-06
+    },
+    {
+     "name": "layers.9.shared_experts.w2.weight",
+     "gptq": 3.093357736361213e-05,
+     "rtn": 8.637347491458058e-05
+    },
+    {
+     "name": "layers.9.attention.wo.weight",
+     "gptq": 2.426335049676709e-05,
+     "rtn": 8.995967800728977e-05
+    },
+    {
+     "name": "layers.11.attention.wk.weight",
+     "gptq": 1.6709159353922587e-06,
+     "rtn": 5.624984169116942e-06
+    },
+    {
+     "name": "layers.11.attention.wo_gate.weight",
+     "gptq": 7.241260391310789e-07,
+     "rtn": 2.379139914410189e-06
+    },
+    {
+     "name": "layers.11.attention.wq.weight",
+     "gptq": 2.6742495720100123e-06,
+     "rtn": 9.078059520106763e-06
+    },
+    {
+     "name": "layers.11.attention.wv.weight",
+     "gptq": 1.5509463082707953e-06,
+     "rtn": 5.328567567630671e-06
+    },
+    {
+     "name": "layers.11.attention.wo.weight",
+     "gptq": 3.4770408092299476e-05,
+     "rtn": 9.662608499638736e-05
+    },
+    {
+     "name": "layers.12.shared_experts.w1.weight",
+     "gptq": 1.6789850633358583e-05,
+     "rtn": 5.146591502125375e-05
+    },
+    {
+     "name": "layers.12.attention.indexer.wq_b.weight",
+     "gptq": 9.275028787669726e-06,
+     "rtn": 3.467260467004962e-05
+    },
+    {
+     "name": "layers.12.attention.wk.weight",
+     "gptq": 1.0871391168620903e-05,
+     "rtn": 4.1093600884778425e-05
+    },
+    {
+     "name": "layers.12.attention.wq.weight",
+     "gptq": 1.094809158530552e-05,
+     "rtn": 3.9773502066964284e-05
+    },
+    {
+     "name": "layers.12.attention.wv.weight",
+     "gptq": 7.969702892296482e-06,
+     "rtn": 2.8034168281010352e-05
+    },
+    {
+     "name": "layers.12.shared_experts.w2.weight",
+     "gptq": 3.200085484422743e-05,
+     "rtn": 8.909301686799154e-05
+    },
+    {
+     "name": "layers.12.attention.wo.weight",
+     "gptq": 1.7916237993631512e-05,
+     "rtn": 0.00015299358346965164
+    },
+    {
+     "name": "layers.14.shared_experts.w1.weight",
+     "gptq": 1.5040313883218914e-05,
+     "rtn": 4.6728357119718567e-05
+    },
+    {
+     "name": "layers.14.attention.wk.weight",
+     "gptq": 2.0948687051713932e-06,
+     "rtn": 5.889766271138797e-06
+    },
+    {
+     "name": "layers.14.attention.wo_gate.weight",
+     "gptq": 1.666785010456806e-06,
+     "rtn": 4.693129994848277e-06
+    },
+    {
+     "name": "layers.14.attention.wq.weight",
+     "gptq": 3.852707777696196e-06,
+     "rtn": 1.090520072466461e-05
+    },
+    {
+     "name": "layers.14.attention.wv.weight",
+     "gptq": 2.1845810351805994e-06,
+     "rtn": 6.218812814040575e-06
+    },
+    {
+     "name": "layers.14.shared_experts.w2.weight",
+     "gptq": 2.9125956643838435e-05,
+     "rtn": 8.856975910020992e-05
+    },
+    {
+     "name": "layers.14.attention.wo.weight",
+     "gptq": 2.3570417397422716e-05,
+     "rtn": 6.89581866026856e-05
+    },
+    {
+     "name": "layers.16.shared_experts.w1.weight",
+     "gptq": 1.832295674830675e-05,
+     "rtn": 5.494302968145348e-05
+    },
+    {
+     "name": "layers.16.attention.wk.weight",
+     "gptq": 2.069603397103492e-06,
+     "rtn": 5.674894964613486e-06
+    },
+    {
+     "name": "layers.16.attention.wo_gate.weight",
+     "gptq": 1.2365795782898203e-06,
+     "rtn": 3.3375526982126758e-06
+    },
+    {
+     "name": "layers.16.attention.wq.weight",
+     "gptq": 4.026980150229065e-06,
+     "rtn": 1.0991145245498046e-05
+    },
+    {
+     "name": "layers.16.attention.wv.weight",
+     "gptq": 2.341532763239229e-06,
+     "rtn": 6.536741238960531e-06
+    },
+    {
+     "name": "layers.16.shared_experts.w2.weight",
+     "gptq": 3.5427183320280164e-05,
+     "rtn": 0.00010627595474943519
+    },
+    {
+     "name": "layers.16.attention.wo.weight",
+     "gptq": 3.572370042093098e-05,
+     "rtn": 8.915990474633873e-05
+    },
+    {
+     "name": "layers.18.shared_experts.w1.weight",
+     "gptq": 1.2884464013040997e-05,
+     "rtn": 4.6082306653261185e-05
+    },
+    {
+     "name": "layers.18.attention.wk.weight",
+     "gptq": 1.967953721759841e-06,
+     "rtn": 5.471812073665205e-06
+    },
+    {
+     "name": "layers.18.attention.wo_gate.weight",
+     "gptq": 1.325504399574129e-06,
+     "rtn": 3.6521505535347387e-06
+    },
+    {
+     "name": "layers.18.attention.wq.weight",
+     "gptq": 3.5720070172828855e-06,
+     "rtn": 9.962476724467706e-06
+    },
+    {
+     "name": "layers.18.attention.wv.weight",
+     "gptq": 1.9582200820877915e-06,
+     "rtn": 5.473927558341529e-06
+    },
+    {
+     "name": "layers.18.shared_experts.w2.weight",
+     "gptq": 2.8060676413588226e-05,
+     "rtn": 9.684923134045675e-05
+    },
+    {
+     "name": "layers.18.attention.wo.weight",
+     "gptq": 3.123192072962411e-05,
+     "rtn": 9.30589230847545e-05
+    },
+    {
+     "name": "layers.20.attention.wk.weight",
+     "gptq": 1.8590927766126697e-06,
+     "rtn": 5.308130766934482e-06
+    },
+    {
+     "name": "layers.20.attention.wo_gate.weight",
+     "gptq": 6.82728341416805e-07,
+     "rtn": 1.8871845668400056e-06
+    },
+    {
+     "name": "layers.20.attention.wq.weight",
+     "gptq": 3.304577830931521e-06,
+     "rtn": 9.53957987803733e-06
+    },
+    {
+     "name": "layers.20.attention.wv.weight",
+     "gptq": 1.8586514443086344e-06,
+     "rtn": 5.416788553702645e-06
+    },
+    {
+     "name": "layers.20.attention.wo.weight",
+     "gptq": 2.9562423151219264e-05,
+     "rtn": 0.00011564573651412502
+    },
+    {
+     "name": "layers.21.shared_experts.w1.weight",
+     "gptq": 1.7697557268547826e-05,
+     "rtn": 5.073731153970584e-05
+    },
+    {
+     "name": "layers.21.attention.indexer.wq_b.weight",
+     "gptq": 5.547164164454443e-06,
+     "rtn": 1.9250726836617105e-05
+    },
+    {
+     "name": "layers.21.attention.wk.weight",
+     "gptq": 7.2081975304172374e-06,
+     "rtn": 2.5683086278149858e-05
+    },
+    {
+     "name": "layers.21.attention.wq.weight",
+     "gptq": 1.2632564903469756e-05,
+     "rtn": 4.314815305406228e-05
+    },
+    {
+     "name": "layers.21.attention.wv.weight",
+     "gptq": 1.0118982572748791e-05,
+     "rtn": 3.43366373272147e-05
+    },
+    {
+     "name": "layers.21.shared_experts.w2.weight",
+     "gptq": 3.339601244078949e-05,
+     "rtn": 0.00012116489961044863
+    },
+    {
+     "name": "layers.21.attention.wo.weight",
+     "gptq": 4.0615170291857794e-05,
+     "rtn": 0.00026284673367626965
+    },
+    {
+     "name": "layers.23.shared_experts.w1.weight",
+     "gptq": 1.8452417862135917e-05,
+     "rtn": 5.131184298079461e-05
+    },
+    {
+     "name": "layers.23.attention.wk.weight",
+     "gptq": 2.8816853046009783e-06,
+     "rtn": 7.0707710619899444e-06
+    },
+    {
+     "name": "layers.23.attention.wo_gate.weight",
+     "gptq": 1.227741563525342e-06,
+     "rtn": 2.939871137641603e-06
+    },
+    {
+     "name": "layers.23.attention.wq.weight",
+     "gptq": 4.666780114348512e-06,
+     "rtn": 1.1490339602460153e-05
+    },
+    {
+     "name": "layers.23.attention.wv.weight",
+     "gptq": 2.7377870992495446e-06,
+     "rtn": 6.706177373416722e-06
+    },
+    {
+     "name": "layers.23.shared_experts.w2.weight",
+     "gptq": 3.5359447792870924e-05,
+     "rtn": 0.00012187479296699166
+    },
+    {
+     "name": "layers.23.attention.wo.weight",
+     "gptq": 3.286622813902795e-05,
+     "rtn": 0.00010361560271121562
+    },
+    {
+     "name": "layers.25.shared_experts.w1.weight",
+     "gptq": 1.8133177945856005e-05,
+     "rtn": 5.2323499403428286e-05
+    },
+    {
+     "name": "layers.25.attention.wk.weight",
+     "gptq": 2.8910719720443012e-06,
+     "rtn": 6.673335974483052e-06
+    },
+    {
+     "name": "layers.25.attention.wo_gate.weight",
+     "gptq": 1.323732362834562e-06,
+     "rtn": 3.0085218440945027e-06
+    },
+    {
+     "name": "layers.25.attention.wq.weight",
+     "gptq": 5.801254701509606e-06,
+     "rtn": 1.3349535947781987e-05
+    },
+    {
+     "name": "layers.25.attention.wv.weight",
+     "gptq": 2.5560295853210846e-06,
+     "rtn": 5.918614988331683e-06
+    },
+    {
+     "name": "layers.25.shared_experts.w2.weight",
+     "gptq": 3.835832103504799e-05,
+     "rtn": 0.00013895233860239387
+    },
+    {
+     "name": "layers.25.attention.wo.weight",
+     "gptq": 3.579983240342699e-05,
+     "rtn": 8.550726488465443e-05
+    },
+    {
+     "name": "layers.27.shared_experts.w1.weight",
+     "gptq": 1.248780608875677e-05,
+     "rtn": 4.2568877688609064e-05
+    },
+    {
+     "name": "layers.27.attention.wk.weight",
+     "gptq": 2.593770432213205e-06,
+     "rtn": 6.207453225215431e-06
+    },
+    {
+     "name": "layers.27.attention.wo_gate.weight",
+     "gptq": 1.3589461786978063e-06,
+     "rtn": 3.2247676244878676e-06
+    },
+    {
+     "name": "layers.27.attention.wq.weight",
+     "gptq": 4.1776211219257675e-06,
+     "rtn": 9.952466825779993e-06
+    },
+    {
+     "name": "layers.27.attention.wv.weight",
+     "gptq": 2.138883246516343e-06,
+     "rtn": 5.122747097630054e-06
+    },
+    {
+     "name": "layers.27.shared_experts.w2.weight",
+     "gptq": 2.8804692192352377e-05,
+     "rtn": 0.000135646594571881
+    },
+    {
+     "name": "layers.27.attention.wo.weight",
+     "gptq": 3.3795393392210826e-05,
+     "rtn": 0.00011165454634465277
+    },
+    {
+     "name": "layers.29.attention.wk.weight",
+     "gptq": 2.504966232663719e-06,
+     "rtn": 6.762182238162495e-06
+    },
+    {
+     "name": "layers.29.attention.wo_gate.weight",
+     "gptq": 6.766910018995986e-07,
+     "rtn": 1.7688306570562418e-06
+    },
+    {
+     "name": "layers.29.attention.wq.weight",
+     "gptq": 4.055088083987357e-06,
+     "rtn": 1.1071661901951302e-05
+    },
+    {
+     "name": "layers.29.attention.wv.weight",
+     "gptq": 1.9873718883900438e-06,
+     "rtn": 5.394763775257161e-06
+    },
+    {
+     "name": "layers.29.attention.wo.weight",
+     "gptq": 3.135795486741699e-05,
+     "rtn": 0.00011890862515429035
+    },
+    {
+     "name": "layers.30.shared_experts.w1.weight",
+     "gptq": 1.63547920237761e-05,
+     "rtn": 4.84222691738978e-05
+    },
+    {
+     "name": "layers.30.attention.indexer.wq_b.weight",
+     "gptq": 5.736164894187823e-06,
+     "rtn": 2.0929421225446276e-05
+    },
+    {
+     "name": "layers.30.attention.wk.weight",
+     "gptq": 5.36242941961973e-06,
+     "rtn": 1.9234797946410254e-05
+    },
+    {
+     "name": "layers.30.attention.wq.weight",
+     "gptq": 1.3163602488930337e-05,
+     "rtn": 4.7563586122123525e-05
+    },
+    {
+     "name": "layers.30.attention.wv.weight",
+     "gptq": 7.50917024561204e-06,
+     "rtn": 2.7600344765232876e-05
+    },
+    {
+     "name": "layers.30.shared_experts.w2.weight",
+     "gptq": 3.518764060572721e-05,
+     "rtn": 0.0001509808498667553
+    },
+    {
+     "name": "layers.30.attention.wo.weight",
+     "gptq": 3.6677109164884314e-05,
+     "rtn": 0.0004518422647379339
+    },
+    {
+     "name": "layers.32.shared_experts.w1.weight",
+     "gptq": 1.6953614249359816e-05,
+     "rtn": 4.559519584290683e-05
+    },
+    {
+     "name": "layers.32.attention.wk.weight",
+     "gptq": 2.66808729065815e-06,
+     "rtn": 6.269100140343653e-06
+    },
+    {
+     "name": "layers.32.attention.wo_gate.weight",
+     "gptq": 1.4673584018964902e-06,
+     "rtn": 3.3914129744516686e-06
+    },
+    {
+     "name": "layers.32.attention.wq.weight",
+     "gptq": 3.454953230175306e-06,
+     "rtn": 8.166344741766807e-06
+    },
+    {
+     "name": "layers.32.attention.wv.weight",
+     "gptq": 1.964110424523824e-06,
+     "rtn": 4.611720214597881e-06
+    },
+    {
+     "name": "layers.32.shared_experts.w2.weight",
+     "gptq": 3.959197783842683e-05,
+     "rtn": 0.00015622870705556124
+    },
+    {
+     "name": "layers.32.attention.wo.weight",
+     "gptq": 4.6039262088015676e-05,
+     "rtn": 0.000111029228719417
+    },
+    {
+     "name": "layers.34.shared_experts.w1.weight",
+     "gptq": 1.7693851987132803e-05,
+     "rtn": 4.878560866927728e-05
+    },
+    {
+     "name": "layers.34.attention.wk.weight",
+     "gptq": 3.3541648463142337e-06,
+     "rtn": 8.020369023142848e-06
+    },
+    {
+     "name": "layers.34.attention.wo_gate.weight",
+     "gptq": 1.2241083595654345e-06,
+     "rtn": 2.8574490897881333e-06
+    },
+    {
+     "name": "layers.34.attention.wq.weight",
+     "gptq": 5.183829671295825e-06,
+     "rtn": 1.2385494301270228e-05
+    },
+    {
+     "name": "layers.34.attention.wv.weight",
+     "gptq": 2.1594892132270616e-06,
+     "rtn": 5.19707737112185e-06
+    },
+    {
+     "name": "layers.34.shared_experts.w2.weight",
+     "gptq": 3.949352685594931e-05,
+     "rtn": 0.00013978157949168235
+    },
+    {
+     "name": "layers.34.attention.wo.weight",
+     "gptq": 3.276024654041976e-05,
+     "rtn": 9.475612023379654e-05
+    },
+    {
+     "name": "layers.36.shared_experts.w1.weight",
+     "gptq": 1.3610410860565025e-05,
+     "rtn": 3.718920925166458e-05
+    },
+    {
+     "name": "layers.36.attention.wk.weight",
+     "gptq": 3.195977797076921e-06,
+     "rtn": 7.380467195616802e-06
+    },
+    {
+     "name": "layers.36.attention.wo_gate.weight",
+     "gptq": 1.2236488373673637e-06,
+     "rtn": 2.7467879135656403e-06
+    },
+    {
+     "name": "layers.36.attention.wq.weight",
+     "gptq": 4.462180640985025e-06,
+     "rtn": 1.0235966328764334e-05
+    },
+    {
+     "name": "layers.36.attention.wv.weight",
+     "gptq": 2.016063490373199e-06,
+     "rtn": 4.602569788403343e-06
+    },
+    {
+     "name": "layers.36.shared_experts.w2.weight",
+     "gptq": 2.564059650467243e-05,
+     "rtn": 0.0001230292400578037
+    },
+    {
+     "name": "layers.36.attention.wo.weight",
+     "gptq": 4.0720155084272847e-05,
+     "rtn": 9.302439138991758e-05
+    },
+    {
+     "name": "layers.38.attention.wk.weight",
+     "gptq": 3.209057922504144e-06,
+     "rtn": 8.685222383064684e-06
+    },
+    {
+     "name": "layers.38.attention.wo_gate.weight",
+     "gptq": 8.028197839848872e-07,
+     "rtn": 2.1308765099092852e-06
+    },
+    {
+     "name": "layers.38.attention.wq.weight",
+     "gptq": 4.732562956633046e-06,
+     "rtn": 1.2982484804524574e-05
+    },
+    {
+     "name": "layers.38.attention.wv.weight",
+     "gptq": 2.3259874524228508e-06,
+     "rtn": 6.351370302581927e-06
+    },
+    {
+     "name": "layers.38.attention.wo.weight",
+     "gptq": 2.7307938580634072e-05,
+     "rtn": 0.0001347432262264192
+    },
+    {
+     "name": "layers.39.shared_experts.w1.weight",
+     "gptq": 1.812795744626783e-05,
+     "rtn": 4.9892336392076686e-05
+    },
+    {
+     "name": "layers.39.attention.indexer.wq_b.weight",
+     "gptq": 9.53563994698925e-06,
+     "rtn": 2.9265705961734056e-05
+    },
+    {
+     "name": "layers.39.attention.wk.weight",
+     "gptq": 6.250448677747045e-06,
+     "rtn": 1.8835275113815442e-05
+    },
+    {
+     "name": "layers.39.attention.wq.weight",
+     "gptq": 1.4217142961570062e-05,
+     "rtn": 4.319631989346817e-05
+    },
+    {
+     "name": "layers.39.attention.wv.weight",
+     "gptq": 1.1986357094428968e-05,
+     "rtn": 3.562974598025903e-05
+    },
+    {
+     "name": "layers.39.shared_experts.w2.weight",
+     "gptq": 3.335587098263204e-05,
+     "rtn": 0.00014684538473375142
+    },
+    {
+     "name": "layers.39.attention.wo.weight",
+     "gptq": 4.705377796199173e-05,
+     "rtn": 0.0004457213799469173
+    },
+    {
+     "name": "layers.41.shared_experts.w1.weight",
+     "gptq": 1.7542413843329996e-05,
+     "rtn": 5.1085786253679544e-05
+    },
+    {
+     "name": "layers.41.attention.wk.weight",
+     "gptq": 3.3982778404606506e-06,
+     "rtn": 8.054254976741504e-06
+    },
+    {
+     "name": "layers.41.attention.wo_gate.weight",
+     "gptq": 1.407495119565283e-06,
+     "rtn": 3.2598177313047927e-06
+    },
+    {
+     "name": "layers.41.attention.wq.weight",
+     "gptq": 4.8280448936566245e-06,
+     "rtn": 1.1518117389641702e-05
+    },
+    {
+     "name": "layers.41.attention.wv.weight",
+     "gptq": 1.9918597899959423e-06,
+     "rtn": 4.770229224959621e-06
+    },
+    {
+     "name": "layers.41.shared_experts.w2.weight",
+     "gptq": 3.097888111369684e-05,
+     "rtn": 0.00014257122529670596
+    },
+    {
+     "name": "layers.41.attention.wo.weight",
+     "gptq": 2.5546527467668056e-05,
+     "rtn": 0.00010077904153149575
+    },
+    {
+     "name": "layers.43.shared_experts.w1.weight",
+     "gptq": 1.6530790162505582e-05,
+     "rtn": 4.474132219911553e-05
+    },
+    {
+     "name": "layers.43.attention.wk.weight",
+     "gptq": 2.9835750865458976e-06,
+     "rtn": 7.393196938210167e-06
+    },
+    {
+     "name": "layers.43.attention.wo_gate.weight",
+     "gptq": 1.5290295323211467e-06,
+     "rtn": 3.7579341096716234e-06
+    },
+    {
+     "name": "layers.43.attention.wq.weight",
+     "gptq": 4.71573366667144e-06,
+     "rtn": 1.1658310540951788e-05
+    },
+    {
+     "name": "layers.43.attention.wv.weight",
+     "gptq": 1.8961227397085167e-06,
+     "rtn": 4.749363142764196e-06
+    },
+    {
+     "name": "layers.43.shared_experts.w2.weight",
+     "gptq": 2.848570147762075e-05,
+     "rtn": 0.00012993659765925258
+    },
+    {
+     "name": "layers.43.attention.wo.weight",
+     "gptq": 2.6369318220531568e-05,
+     "rtn": 8.48369236337021e-05
+    },
+    {
+     "name": "layers.45.shared_experts.w1.weight",
+     "gptq": 8.860400157573167e-06,
+     "rtn": 3.971466139773838e-05
+    },
+    {
+     "name": "layers.45.attention.wk.weight",
+     "gptq": 2.8423160074453335e-06,
+     "rtn": 7.413951607304625e-06
+    },
+    {
+     "name": "layers.45.attention.wo_gate.weight",
+     "gptq": 1.3029418823862216e-06,
+     "rtn": 3.36962443725497e-06
+    },
+    {
+     "name": "layers.45.attention.wq.weight",
+     "gptq": 3.759503670153208e-06,
+     "rtn": 9.790779586182907e-06
+    },
+    {
+     "name": "layers.45.attention.wv.weight",
+     "gptq": 1.7168991917060339e-06,
+     "rtn": 4.448195340955863e-06
+    },
+    {
+     "name": "layers.45.shared_experts.w2.weight",
+     "gptq": 1.7080366887967102e-05,
+     "rtn": 0.00013029319234192371
+    },
+    {
+     "name": "layers.45.attention.wo.weight",
+     "gptq": 2.9866185286664404e-05,
+     "rtn": 0.00013223355927038938
+    },
+    {
+     "name": "layers.47.attention.wk.weight",
+     "gptq": 2.720563088587369e-06,
+     "rtn": 7.128534434741596e-06
+    },
+    {
+     "name": "layers.47.attention.wo_gate.weight",
+     "gptq": 1.0638134426699253e-06,
+     "rtn": 2.754179377006949e-06
+    },
+    {
+     "name": "layers.47.attention.wq.weight",
+     "gptq": 5.260738362267148e-06,
+     "rtn": 1.38094892463414e-05
+    },
+    {
+     "name": "layers.47.attention.wv.weight",
+     "gptq": 2.2222084226086736e-06,
+     "rtn": 5.829778274346609e-06
+    },
+    {
+     "name": "layers.47.attention.wo.weight",
+     "gptq": 2.8151915103080682e-05,
+     "rtn": 0.0001267026673303917
+    },
+    {
+     "name": "layers.48.shared_experts.w1.weight",
+     "gptq": 1.310799598286394e-05,
+     "rtn": 4.196816007606685e-05
+    },
+    {
+     "name": "layers.48.attention.indexer.wq_b.weight",
+     "gptq": 5.937757123319898e-06,
+     "rtn": 1.6594924090895802e-05
+    },
+    {
+     "name": "layers.48.attention.wk.weight",
+     "gptq": 7.389680376945762e-06,
+     "rtn": 1.938520472322125e-05
+    },
+    {
+     "name": "layers.48.attention.wq.weight",
+     "gptq": 1.6668464013491757e-05,
+     "rtn": 4.5791020966134965e-05
+    },
+    {
+     "name": "layers.48.attention.wv.weight",
+     "gptq": 2.1878950065001845e-05,
+     "rtn": 5.9598991356324404e-05
+    },
+    {
+     "name": "layers.48.shared_experts.w2.weight",
+     "gptq": 2.990099528688006e-05,
+     "rtn": 0.0001793404808267951
+    },
+    {
+     "name": "layers.48.attention.wo.weight",
+     "gptq": 3.5489552828948945e-05,
+     "rtn": 0.00026673267711885273
+    },
+    {
+     "name": "layers.50.shared_experts.w1.weight",
+     "gptq": 1.8049469872494228e-05,
+     "rtn": 5.0581769755808637e-05
+    },
+    {
+     "name": "layers.50.attention.wk.weight",
+     "gptq": 3.3314613574475516e-06,
+     "rtn": 7.64876494940836e-06
+    },
+    {
+     "name": "layers.50.attention.wo_gate.weight",
+     "gptq": 1.2176835753052728e-06,
+     "rtn": 2.8087413284083595e-06
+    },
+    {
+     "name": "layers.50.attention.wq.weight",
+     "gptq": 6.414353265427053e-06,
+     "rtn": 1.4887688848830294e-05
+    },
+    {
+     "name": "layers.50.attention.wv.weight",
+     "gptq": 2.771944309643004e-06,
+     "rtn": 6.440419383579865e-06
+    },
+    {
+     "name": "layers.50.shared_experts.w2.weight",
+     "gptq": 3.172063588863239e-05,
+     "rtn": 0.00015239862841553986
+    },
+    {
+     "name": "layers.50.attention.wo.weight",
+     "gptq": 3.394630766706541e-05,
+     "rtn": 0.00012464525934774429
+    },
+    {
+     "name": "layers.52.shared_experts.w1.weight",
+     "gptq": 1.8782560800900683e-05,
+     "rtn": 4.7068879212019965e-05
+    },
+    {
+     "name": "layers.52.attention.wk.weight",
+     "gptq": 3.6677593016065657e-06,
+     "rtn": 8.40070606500376e-06
+    },
+    {
+     "name": "layers.52.attention.wo_gate.weight",
+     "gptq": 2.4136752472259104e-06,
+     "rtn": 5.511546078196261e-06
+    },
+    {
+     "name": "layers.52.attention.wq.weight",
+     "gptq": 6.691630460409215e-06,
+     "rtn": 1.5407124010380358e-05
+    },
+    {
+     "name": "layers.52.attention.wv.weight",
+     "gptq": 3.211688635929022e-06,
+     "rtn": 7.425731837429339e-06
+    },
+    {
+     "name": "layers.52.shared_experts.w2.weight",
+     "gptq": 3.263706457801163e-05,
+     "rtn": 0.00014200543228071183
+    },
+    {
+     "name": "layers.52.attention.wo.weight",
+     "gptq": 3.985811417805962e-05,
+     "rtn": 0.00010394182027084753
+    },
+    {
+     "name": "layers.54.shared_experts.w1.weight",
+     "gptq": 2.054919423244428e-05,
+     "rtn": 5.336154572432861e-05
+    },
+    {
+     "name": "layers.54.attention.wk.weight",
+     "gptq": 3.098870365647599e-06,
+     "rtn": 7.542009825556306e-06
+    },
+    {
+     "name": "layers.54.attention.wo_gate.weight",
+     "gptq": 2.0290947304602014e-06,
+     "rtn": 4.951741630065953e-06
+    },
+    {
+     "name": "layers.54.attention.wq.weight",
+     "gptq": 3.99750115320785e-06,
+     "rtn": 9.72587713476969e-06
+    },
+    {
+     "name": "layers.54.attention.wv.weight",
+     "gptq": 2.437452621961711e-06,
+     "rtn": 5.968397545075277e-06
+    },
+    {
+     "name": "layers.54.shared_experts.w2.weight",
+     "gptq": 3.712161196745001e-05,
+     "rtn": 0.00017077832308132201
+    },
+    {
+     "name": "layers.54.attention.wo.weight",
+     "gptq": 3.009258034580853e-05,
+     "rtn": 0.00013035614392720163
+    },
+    {
+     "name": "layers.56.attention.wk.weight",
+     "gptq": 2.661323151187389e-06,
+     "rtn": 6.224892331374576e-06
+    },
+    {
+     "name": "layers.56.attention.wo_gate.weight",
+     "gptq": 1.7553722955199191e-06,
+     "rtn": 4.040098247060087e-06
+    },
+    {
+     "name": "layers.56.attention.wq.weight",
+     "gptq": 5.076823981653433e-06,
+     "rtn": 1.1931661902053747e-05
+    },
+    {
+     "name": "layers.56.attention.wv.weight",
+     "gptq": 2.9677908059966285e-06,
+     "rtn": 6.907546776346862e-06
+    },
+    {
+     "name": "layers.56.attention.wo.weight",
+     "gptq": 3.376639142516069e-05,
+     "rtn": 9.937534196069464e-05
+    },
+    {
+     "name": "layers.57.shared_experts.w1.weight",
+     "gptq": 1.7432701497455128e-05,
+     "rtn": 4.5434440835379064e-05
+    },
+    {
+     "name": "layers.57.attention.indexer.wq_b.weight",
+     "gptq": 1.0126509550900664e-05,
+     "rtn": 2.7198268071515486e-05
+    },
+    {
+     "name": "layers.57.attention.wk.weight",
+     "gptq": 8.020469067560043e-06,
+     "rtn": 2.1047160771558993e-05
+    },
+    {
+     "name": "layers.57.attention.wq.weight",
+     "gptq": 1.9761007933993824e-05,
+     "rtn": 5.213983604335226e-05
+    },
+    {
+     "name": "layers.57.attention.wv.weight",
+     "gptq": 1.7918302546604536e-05,
+     "rtn": 4.666531822294928e-05
+    },
+    {
+     "name": "layers.57.shared_experts.w2.weight",
+     "gptq": 2.8531061616376974e-05,
+     "rtn": 0.00015003918088041246
+    },
+    {
+     "name": "layers.57.attention.wo.weight",
+     "gptq": 3.8486246921820566e-05,
+     "rtn": 0.0002257691667182371
+    },
+    {
+     "name": "layers.59.shared_experts.w1.weight",
+     "gptq": 1.707724186417181e-05,
+     "rtn": 5.2764731663046405e-05
+    },
+    {
+     "name": "layers.59.attention.wk.weight",
+     "gptq": 3.361116569067235e-06,
+     "rtn": 7.4594468060240615e-06
+    },
+    {
+     "name": "layers.59.attention.wo_gate.weight",
+     "gptq": 2.5798804017540533e-06,
+     "rtn": 5.720320132240886e-06
+    },
+    {
+     "name": "layers.59.attention.wq.weight",
+     "gptq": 5.993014383420814e-06,
+     "rtn": 1.3365928680286743e-05
+    },
+    {
+     "name": "layers.59.attention.wv.weight",
+     "gptq": 3.4932911603391403e-06,
+     "rtn": 7.843802450224757e-06
+    },
+    {
+     "name": "layers.59.shared_experts.w2.weight",
+     "gptq": 4.2846462747547776e-05,
+     "rtn": 0.0001787843502825126
+    },
+    {
+     "name": "layers.59.attention.wo.weight",
+     "gptq": 3.446982373134233e-05,
+     "rtn": 0.00010573223698884249
+    },
+    {
+     "name": "layers.61.shared_experts.w1.weight",
+     "gptq": 1.778157638909761e-05,
+     "rtn": 5.5453441746067256e-05
+    },
+    {
+     "name": "layers.61.attention.wk.weight",
+     "gptq": 3.5464061056700302e-06,
+     "rtn": 7.81953986006556e-06
+    },
+    {
+     "name": "layers.61.attention.wo_gate.weight",
+     "gptq": 2.9340528726606863e-06,
+     "rtn": 6.48267177894013e-06
+    },
+    {
+     "name": "layers.61.attention.wq.weight",
+     "gptq": 6.394971933332272e-06,
+     "rtn": 1.4140647181193344e-05
+    },
+    {
+     "name": "layers.61.attention.wv.weight",
+     "gptq": 3.544806531863287e-06,
+     "rtn": 7.833645213395357e-06
+    },
+    {
+     "name": "layers.61.shared_experts.w2.weight",
+     "gptq": 3.88634143746458e-05,
+     "rtn": 0.0001166631409432739
+    },
+    {
+     "name": "layers.61.attention.wo.weight",
+     "gptq": 3.5621309507405385e-05,
+     "rtn": 0.00014185605687089264
+    },
+    {
+     "name": "layers.63.attention.wk.weight",
+     "gptq": 2.7875255455001025e-06,
+     "rtn": 6.300618679233594e-06
+    },
+    {
+     "name": "layers.63.attention.wo_gate.weight",
+     "gptq": 1.8458499653206673e-06,
+     "rtn": 4.231761977280257e-06
+    },
+    {
+     "name": "layers.63.attention.wq.weight",
+     "gptq": 3.7471320410986664e-06,
+     "rtn": 8.51688309921883e-06
+    },
+    {
+     "name": "layers.63.attention.wv.weight",
+     "gptq": 3.721515668075881e-06,
+     "rtn": 8.562322364014108e-06
+    },
+    {
+     "name": "layers.63.attention.wo.weight",
+     "gptq": 4.4155269279144704e-05,
+     "rtn": 0.00011093977809650823
+    },
+    {
+     "name": "layers.64.shared_experts.w1.weight",
+     "gptq": 1.2444649655662943e-05,
+     "rtn": 3.9675080188317224e-05
+    },
+    {
+     "name": "layers.64.attention.indexer.wq_b.weight",
+     "gptq": 1.0425656000734307e-05,
+     "rtn": 2.5815357730607502e-05
+    },
+    {
+     "name": "layers.64.attention.wk.weight",
+     "gptq": 7.737956366327126e-06,
+     "rtn": 1.8727803762885742e-05
+    },
+    {
+     "name": "layers.64.attention.wq.weight",
+     "gptq": 1.6700543710612692e-05,
+     "rtn": 4.167940278421156e-05
+    },
+    {
+     "name": "layers.64.attention.wv.weight",
+     "gptq": 2.7522781238076277e-05,
+     "rtn": 6.914105324540287e-05
+    },
+    {
+     "name": "layers.64.shared_experts.w2.weight",
+     "gptq": 2.5839968657237478e-05,
+     "rtn": 0.0001443199289496988
+    },
+    {
+     "name": "layers.64.attention.wo.weight",
+     "gptq": 4.8477795644430444e-05,
+     "rtn": 0.00026283873012289405
+    },
+    {
+     "name": "layers.66.shared_experts.w1.weight",
+     "gptq": 8.558192348573357e-06,
+     "rtn": 3.29380200128071e-05
+    },
+    {
+     "name": "layers.66.attention.wk.weight",
+     "gptq": 3.4102095014532097e-06,
+     "rtn": 7.684373485972174e-06
+    },
+    {
+     "name": "layers.66.attention.wo_gate.weight",
+     "gptq": 1.7983345514949178e-06,
+     "rtn": 4.042893124278635e-06
+    },
+    {
+     "name": "layers.66.attention.wq.weight",
+     "gptq": 4.9294917516817804e-06,
+     "rtn": 1.1085257938248105e-05
+    },
+    {
+     "name": "layers.66.attention.wv.weight",
+     "gptq": 4.172597982687876e-06,
+     "rtn": 9.386395504407119e-06
+    },
+    {
+     "name": "layers.66.shared_experts.w2.weight",
+     "gptq": 2.812362254189793e-05,
+     "rtn": 0.00014216944691725075
+    },
+    {
+     "name": "layers.66.attention.wo.weight",
+     "gptq": 1.7829113858169876e-05,
+     "rtn": 0.00010347735224058852
+    },
+    {
+     "name": "layers.69.ffn.ffn.w1.weight",
+     "gptq": 8.444786544714589e-06,
+     "rtn": 3.275062772445381e-05
+    },
+    {
+     "name": "layers.68.attention.wk.weight",
+     "gptq": 2.7050227799918503e-06,
+     "rtn": 6.138061962701613e-06
+    },
+    {
+     "name": "layers.68.attention.wo_gate.weight",
+     "gptq": 1.2575156915772823e-06,
+     "rtn": 2.8756244319083635e-06
+    },
+    {
+     "name": "layers.68.attention.wq.weight",
+     "gptq": 3.628847025538562e-06,
+     "rtn": 8.197416718758177e-06
+    },
+    {
+     "name": "layers.68.attention.wv.weight",
+     "gptq": 3.8011971810192335e-06,
+     "rtn": 8.704171705176122e-06
+    },
+    {
+     "name": "layers.69.ffn.ffn.w2.weight",
+     "gptq": 2.9353359423112124e-05,
+     "rtn": 0.00020837200281675905
+    },
+    {
+     "name": "layers.68.attention.wo.weight",
+     "gptq": 2.5601395464036614e-05,
+     "rtn": 0.00011866679415106773
+    },
+    {
+     "name": "layers.71.ffn.ffn.w1.weight",
+     "gptq": 1.016894748318009e-05,
+     "rtn": 3.5396875318838283e-05
+    },
+    {
+     "name": "layers.70.attention.wk.weight",
+     "gptq": 2.7693524771166267e-06,
+     "rtn": 7.091087809385499e-06
+    },
+    {
+     "name": "layers.70.attention.wo_gate.weight",
+     "gptq": 1.6370241837648791e-06,
+     "rtn": 4.149867436353816e-06
+    },
+    {
+     "name": "layers.70.attention.wq.weight",
+     "gptq": 3.130724962829845e-06,
+     "rtn": 7.997859029273968e-06
+    },
+    {
+     "name": "layers.70.attention.wv.weight",
+     "gptq": 3.539585350154084e-06,
+     "rtn": 9.06552031665342e-06
+    },
+    {
+     "name": "layers.71.ffn.ffn.w2.weight",
+     "gptq": 3.9501392166130245e-06,
+     "rtn": 7.351546082645655e-05
+    },
+    {
+     "name": "layers.70.attention.wo.weight",
+     "gptq": 2.4528846552129835e-05,
+     "rtn": 6.0520367696881294e-05
+    }
+   ]
+  },
+  "w4a16": {
+   "scheme": "w4a16",
+   "n": 128,
+   "seq": 2048,
+   "linears": 264,
+   "median_rel_err_gptq": 0.0009116561850532889,
+   "median_rel_err_rtn": 0.003137708641588688,
+   "rows": [
+    {
+     "name": "layers.1.ffn.ffn.w1.weight",
+     "gptq": 0.001614522305317223,
+     "rtn": 0.007674016989767551
+    },
+    {
+     "name": "layers.0.attention.wk.weight",
+     "gptq": 0.000838500855024904,
+     "rtn": 0.0022295592352747917
+    },
+    {
+     "name": "layers.0.attention.wo_gate.weight",
+     "gptq": 0.0005297763855196536,
+     "rtn": 0.0014282967895269394
+    },
+    {
+     "name": "layers.0.attention.wq.weight",
+     "gptq": 0.0007849648827686906,
+     "rtn": 0.0021042763255536556
+    },
+    {
+     "name": "layers.0.attention.wv.weight",
+     "gptq": 0.0007746291812509298,
+     "rtn": 0.0020580857526510954
+    },
+    {
+     "name": "layers.1.ffn.ffn.w2.weight",
+     "gptq": 0.0009319482487626374,
+     "rtn": 0.005351384170353413
+    },
+    {
+     "name": "layers.0.attention.wo.weight",
+     "gptq": 0.003212548093870282,
+     "rtn": 0.01387263648211956
+    },
+    {
+     "name": "layers.3.ffn.ffn.w1.weight",
+     "gptq": 0.0009603588259778917,
+     "rtn": 0.006232518702745438
+    },
+    {
+     "name": "layers.2.attention.wk.weight",
+     "gptq": 3.031826054211706e-05,
+     "rtn": 0.00016445161600131541
+    },
+    {
+     "name": "layers.2.attention.wo_gate.weight",
+     "gptq": 7.691283826716244e-05,
+     "rtn": 0.000421537843067199
+    },
+    {
+     "name": "layers.2.attention.wq.weight",
+     "gptq": 4.173738489043899e-05,
+     "rtn": 0.00022448577510658652
+    },
+    {
+     "name": "layers.2.attention.wv.weight",
+     "gptq": 4.640135375666432e-05,
+     "rtn": 0.00024837462115101516
+    },
+    {
+     "name": "layers.3.ffn.ffn.w2.weight",
+     "gptq": 0.002064897445961833,
+     "rtn": 0.007389159873127937
+    },
+    {
+     "name": "layers.2.attention.wo.weight",
+     "gptq": 0.002174082677811384,
+     "rtn": 0.014771570451557636
+    },
+    {
+     "name": "layers.4.attention.wk.weight",
+     "gptq": 5.0966587878065184e-05,
+     "rtn": 0.00021140632452443242
+    },
+    {
+     "name": "layers.4.attention.wo_gate.weight",
+     "gptq": 8.167791384039447e-05,
+     "rtn": 0.00033656449522823095
+    },
+    {
+     "name": "layers.4.attention.wq.weight",
+     "gptq": 0.0001148638766608201,
+     "rtn": 0.0004751139786094427
+    },
+    {
+     "name": "layers.4.attention.wv.weight",
+     "gptq": 5.3473580919671804e-05,
+     "rtn": 0.0002211336395703256
+    },
+    {
+     "name": "layers.4.attention.wo.weight",
+     "gptq": 0.004727897699922323,
+     "rtn": 0.017076877877116203
+    },
+    {
+     "name": "layers.5.shared_experts.w1.weight",
+     "gptq": 0.0013618257362395525,
+     "rtn": 0.006991234607994556
+    },
+    {
+     "name": "layers.5.attention.indexer.wq_b.weight",
+     "gptq": 0.0007613652269355953,
+     "rtn": 0.003382778028026223
+    },
+    {
+     "name": "layers.5.attention.wk.weight",
+     "gptq": 0.0011283528292551637,
+     "rtn": 0.0051628719083964825
+    },
+    {
+     "name": "layers.5.attention.wq.weight",
+     "gptq": 0.001410775352269411,
+     "rtn": 0.00627178093418479
+    },
+    {
+     "name": "layers.5.attention.wv.weight",
+     "gptq": 0.001018943265080452,
+     "rtn": 0.00464729405939579
+    },
+    {
+     "name": "layers.5.shared_experts.w2.weight",
+     "gptq": 0.004103552550077438,
+     "rtn": 0.011798803694546223
+    },
+    {
+     "name": "layers.5.attention.wo.weight",
+     "gptq": 0.0020819015335291624,
+     "rtn": 0.029959091916680336
+    },
+    {
+     "name": "layers.7.shared_experts.w1.weight",
+     "gptq": 0.0015922922175377607,
+     "rtn": 0.0068024080246686935
+    },
+    {
+     "name": "layers.7.attention.wk.weight",
+     "gptq": 0.0002218673180323094,
+     "rtn": 0.0008274952415376902
+    },
+    {
+     "name": "layers.7.attention.wo_gate.weight",
+     "gptq": 0.0002767857222352177,
+     "rtn": 0.0010012623388320208
+    },
+    {
+     "name": "layers.7.attention.wq.weight",
+     "gptq": 0.00031502009369432926,
+     "rtn": 0.0011534342775121331
+    },
+    {
+     "name": "layers.7.attention.wv.weight",
+     "gptq": 0.00021050218492746353,
+     "rtn": 0.0008040361572057009
+    },
+    {
+     "name": "layers.7.shared_experts.w2.weight",
+     "gptq": 0.0034606996923685074,
+     "rtn": 0.011277303099632263
+    },
+    {
+     "name": "layers.7.attention.wo.weight",
+     "gptq": 0.0035861770156770945,
+     "rtn": 0.013047364540398121
+    },
+    {
+     "name": "layers.9.shared_experts.w1.weight",
+     "gptq": 0.001933425315655768,
+     "rtn": 0.008011788129806519
+    },
+    {
+     "name": "layers.9.attention.wk.weight",
+     "gptq": 0.00017135700909420848,
+     "rtn": 0.0006017721607349813
+    },
+    {
+     "name": "layers.9.attention.wo_gate.weight",
+     "gptq": 0.0002034180361079052,
+     "rtn": 0.0007118830690160394
+    },
+    {
+     "name": "layers.9.attention.wq.weight",
+     "gptq": 0.00031807832419872284,
+     "rtn": 0.001097440836019814
+    },
+    {
+     "name": "layers.9.attention.wv.weight",
+     "gptq": 0.0001687504118308425,
+     "rtn": 0.0005906727164983749
+    },
+    {
+     "name": "layers.9.shared_experts.w2.weight",
+     "gptq": 0.004053093958646059,
+     "rtn": 0.011861270293593407
+    },
+    {
+     "name": "layers.9.attention.wo.weight",
+     "gptq": 0.003457339247688651,
+     "rtn": 0.014046648517251015
+    },
+    {
+     "name": "layers.11.attention.wk.weight",
+     "gptq": 0.0002365666878176853,
+     "rtn": 0.0008947901660576463
+    },
+    {
+     "name": "layers.11.attention.wo_gate.weight",
+     "gptq": 9.760698594618589e-05,
+     "rtn": 0.00039464642759412527
+    },
+    {
+     "name": "layers.11.attention.wq.weight",
+     "gptq": 0.00036427879240363836,
+     "rtn": 0.0013606783468276262
+    },
+    {
+     "name": "layers.11.attention.wv.weight",
+     "gptq": 0.00020252754620742053,
+     "rtn": 0.0007722709560766816
+    },
+    {
+     "name": "layers.11.attention.wo.weight",
+     "gptq": 0.004712298512458801,
+     "rtn": 0.013855238445103168
+    },
+    {
+     "name": "layers.12.shared_experts.w1.weight",
+     "gptq": 0.0023385563399642706,
+     "rtn": 0.007665860932320356
+    },
+    {
+     "name": "layers.12.attention.indexer.wq_b.weight",
+     "gptq": 0.0011850446462631226,
+     "rtn": 0.004756378475576639
+    },
+    {
+     "name": "layers.12.attention.wk.weight",
+     "gptq": 0.0012152547715231776,
+     "rtn": 0.0048470268957316875
+    },
+    {
+     "name": "layers.12.attention.wq.weight",
+     "gptq": 0.0015747419092804193,
+     "rtn": 0.006202563643455505
+    },
+    {
+     "name": "layers.12.attention.wv.weight",
+     "gptq": 0.0011291401460766792,
+     "rtn": 0.004523221869021654
+    },
+    {
+     "name": "layers.12.shared_experts.w2.weight",
+     "gptq": 0.004309008363634348,
+     "rtn": 0.01298455148935318
+    },
+    {
+     "name": "layers.12.attention.wo.weight",
+     "gptq": 0.001972500467672944,
+     "rtn": 0.0226123109459877
+    },
+    {
+     "name": "layers.14.shared_experts.w1.weight",
+     "gptq": 0.0021428775507956743,
+     "rtn": 0.007184365298599005
+    },
+    {
+     "name": "layers.14.attention.wk.weight",
+     "gptq": 0.0003054161206819117,
+     "rtn": 0.0009637164766900241
+    },
+    {
+     "name": "layers.14.attention.wo_gate.weight",
+     "gptq": 0.00023669592337682843,
+     "rtn": 0.0007390634855255485
+    },
+    {
+     "name": "layers.14.attention.wq.weight",
+     "gptq": 0.0005632743705064058,
+     "rtn": 0.0017513555940240622
+    },
+    {
+     "name": "layers.14.attention.wv.weight",
+     "gptq": 0.00032117508817464113,
+     "rtn": 0.0010084436507895589
+    },
+    {
+     "name": "layers.14.shared_experts.w2.weight",
+     "gptq": 0.003907040227204561,
+     "rtn": 0.013147266581654549
+    },
+    {
+     "name": "layers.14.attention.wo.weight",
+     "gptq": 0.0036472894717007875,
+     "rtn": 0.011516102589666843
+    },
+    {
+     "name": "layers.16.shared_experts.w1.weight",
+     "gptq": 0.0025178538635373116,
+     "rtn": 0.008104473352432251
+    },
+    {
+     "name": "layers.16.attention.wk.weight",
+     "gptq": 0.0002965453895740211,
+     "rtn": 0.0008921311818994582
+    },
+    {
+     "name": "layers.16.attention.wo_gate.weight",
+     "gptq": 0.00016742180741857737,
+     "rtn": 0.0005028272280469537
+    },
+    {
+     "name": "layers.16.attention.wq.weight",
+     "gptq": 0.0005736775929108262,
+     "rtn": 0.001703945454210043
+    },
+    {
+     "name": "layers.16.attention.wv.weight",
+     "gptq": 0.00031781397410668433,
+     "rtn": 0.0009445874020457268
+    },
+    {
+     "name": "layers.16.shared_experts.w2.weight",
+     "gptq": 0.004592791199684143,
+     "rtn": 0.014569338411092758
+    },
+    {
+     "name": "layers.16.attention.wo.weight",
+     "gptq": 0.0051793199963867664,
+     "rtn": 0.013533851131796837
+    },
+    {
+     "name": "layers.18.shared_experts.w1.weight",
+     "gptq": 0.0017293146811425686,
+     "rtn": 0.00654922891408205
+    },
+    {
+     "name": "layers.18.attention.wk.weight",
+     "gptq": 0.0002802444214466959,
+     "rtn": 0.0008422614773735404
+    },
+    {
+     "name": "layers.18.attention.wo_gate.weight",
+     "gptq": 0.0001915146567625925,
+     "rtn": 0.0005763724911957979
+    },
+    {
+     "name": "layers.18.attention.wq.weight",
+     "gptq": 0.000515446939971298,
+     "rtn": 0.0015568964881822467
+    },
+    {
+     "name": "layers.18.attention.wv.weight",
+     "gptq": 0.00027622704510577023,
+     "rtn": 0.0008324246155098081
+    },
+    {
+     "name": "layers.18.shared_experts.w2.weight",
+     "gptq": 0.0037550327833741903,
+     "rtn": 0.01440125796943903
+    },
+    {
+     "name": "layers.18.attention.wo.weight",
+     "gptq": 0.004391635302454233,
+     "rtn": 0.014052973128855228
+    },
+    {
+     "name": "layers.20.attention.wk.weight",
+     "gptq": 0.00026216020341962576,
+     "rtn": 0.0008231964311562479
+    },
+    {
+     "name": "layers.20.attention.wo_gate.weight",
+     "gptq": 9.263107494916767e-05,
+     "rtn": 0.0003172310534864664
+    },
+    {
+     "name": "layers.20.attention.wq.weight",
+     "gptq": 0.00046742797712795436,
+     "rtn": 0.001446414040401578
+    },
+    {
+     "name": "layers.20.attention.wv.weight",
+     "gptq": 0.00024596397997811437,
+     "rtn": 0.0007717309636063874
+    },
+    {
+     "name": "layers.20.attention.wo.weight",
+     "gptq": 0.003908122889697552,
+     "rtn": 0.018143950030207634
+    },
+    {
+     "name": "layers.21.shared_experts.w1.weight",
+     "gptq": 0.0024445815943181515,
+     "rtn": 0.0075274016708135605
+    },
+    {
+     "name": "layers.21.attention.indexer.wq_b.weight",
+     "gptq": 0.0007950387662276626,
+     "rtn": 0.002993357367813587
+    },
+    {
+     "name": "layers.21.attention.wk.weight",
+     "gptq": 0.0009295362397097051,
+     "rtn": 0.003649226389825344
+    },
+    {
+     "name": "layers.21.attention.wq.weight",
+     "gptq": 0.0018381759291514754,
+     "rtn": 0.006865633185952902
+    },
+    {
+     "name": "layers.21.attention.wv.weight",
+     "gptq": 0.0014735644217580557,
+     "rtn": 0.005555823445320129
+    },
+    {
+     "name": "layers.21.shared_experts.w2.weight",
+     "gptq": 0.004365789704024792,
+     "rtn": 0.017707178369164467
+    },
+    {
+     "name": "layers.21.attention.wo.weight",
+     "gptq": 0.004373953212052584,
+     "rtn": 0.03511659801006317
+    },
+    {
+     "name": "layers.23.shared_experts.w1.weight",
+     "gptq": 0.0025982465595006943,
+     "rtn": 0.0076012504287064075
+    },
+    {
+     "name": "layers.23.attention.wk.weight",
+     "gptq": 0.0004159906238783151,
+     "rtn": 0.0010928250849246979
+    },
+    {
+     "name": "layers.23.attention.wo_gate.weight",
+     "gptq": 0.00018035013636108488,
+     "rtn": 0.0005032717017456889
+    },
+    {
+     "name": "layers.23.attention.wq.weight",
+     "gptq": 0.0007010229746811092,
+     "rtn": 0.0018247265834361315
+    },
+    {
+     "name": "layers.23.attention.wv.weight",
+     "gptq": 0.00039912888314574957,
+     "rtn": 0.0010425791842862964
+    },
+    {
+     "name": "layers.23.shared_experts.w2.weight",
+     "gptq": 0.004635931923985481,
+     "rtn": 0.018002623692154884
+    },
+    {
+     "name": "layers.23.attention.wo.weight",
+     "gptq": 0.004729696549475193,
+     "rtn": 0.016253581270575523
+    },
+    {
+     "name": "layers.25.shared_experts.w1.weight",
+     "gptq": 0.0024488004855811596,
+     "rtn": 0.007543607149273157
+    },
+    {
+     "name": "layers.25.attention.wk.weight",
+     "gptq": 0.00041627325117588043,
+     "rtn": 0.0010170764289796352
+    },
+    {
+     "name": "layers.25.attention.wo_gate.weight",
+     "gptq": 0.00019684266590047628,
+     "rtn": 0.00047684332821518183
+    },
+    {
+     "name": "layers.25.attention.wq.weight",
+     "gptq": 0.0008230259409174323,
+     "rtn": 0.0019921325147151947
+    },
+    {
+     "name": "layers.25.attention.wv.weight",
+     "gptq": 0.0003693930630106479,
+     "rtn": 0.0009002599981613457
+    },
+    {
+     "name": "layers.25.shared_experts.w2.weight",
+     "gptq": 0.004942936357110739,
+     "rtn": 0.020029209554195404
+    },
+    {
+     "name": "layers.25.attention.wo.weight",
+     "gptq": 0.00541316345334053,
+     "rtn": 0.013752138242125511
+    },
+    {
+     "name": "layers.27.shared_experts.w1.weight",
+     "gptq": 0.001744076726026833,
+     "rtn": 0.006400224287062883
+    },
+    {
+     "name": "layers.27.attention.wk.weight",
+     "gptq": 0.00037419807631522417,
+     "rtn": 0.0009369340841658413
+    },
+    {
+     "name": "layers.27.attention.wo_gate.weight",
+     "gptq": 0.00019287508621346205,
+     "rtn": 0.0004904040251858532
+    },
+    {
+     "name": "layers.27.attention.wq.weight",
+     "gptq": 0.0006103650666773319,
+     "rtn": 0.0015377419767901301
+    },
+    {
+     "name": "layers.27.attention.wv.weight",
+     "gptq": 0.0002946104796137661,
+     "rtn": 0.0007393706473521888
+    },
+    {
+     "name": "layers.27.shared_experts.w2.weight",
+     "gptq": 0.0036961932200938463,
+     "rtn": 0.0203709714114666
+    },
+    {
+     "name": "layers.27.attention.wo.weight",
+     "gptq": 0.004594411700963974,
+     "rtn": 0.01681344211101532
+    },
+    {
+     "name": "layers.29.attention.wk.weight",
+     "gptq": 0.0003530738758854568,
+     "rtn": 0.001033155363984406
+    },
+    {
+     "name": "layers.29.attention.wo_gate.weight",
+     "gptq": 9.514587873127311e-05,
+     "rtn": 0.00029102640110068023
+    },
+    {
+     "name": "layers.29.attention.wq.weight",
+     "gptq": 0.0005842950195074081,
+     "rtn": 0.0016954124439507723
+    },
+    {
+     "name": "layers.29.attention.wv.weight",
+     "gptq": 0.00028073223074898124,
+     "rtn": 0.0008100596023723483
+    },
+    {
+     "name": "layers.29.attention.wo.weight",
+     "gptq": 0.003996593877673149,
+     "rtn": 0.01835484988987446
+    },
+    {
+     "name": "layers.30.shared_experts.w1.weight",
+     "gptq": 0.0023008498828858137,
+     "rtn": 0.007281342055648565
+    },
+    {
+     "name": "layers.30.attention.indexer.wq_b.weight",
+     "gptq": 0.0008023565169423819,
+     "rtn": 0.0032211800571531057
+    },
+    {
+     "name": "layers.30.attention.wk.weight",
+     "gptq": 0.0007628616876900196,
+     "rtn": 0.003034683410078287
+    },
+    {
+     "name": "layers.30.attention.wq.weight",
+     "gptq": 0.0019147800048813224,
+     "rtn": 0.007612975779920816
+    },
+    {
+     "name": "layers.30.attention.wv.weight",
+     "gptq": 0.0011187763884663582,
+     "rtn": 0.004375829361379147
+    },
+    {
+     "name": "layers.30.shared_experts.w2.weight",
+     "gptq": 0.004236205480992794,
+     "rtn": 0.021227456629276276
+    },
+    {
+     "name": "layers.30.attention.wo.weight",
+     "gptq": 0.003047665348276496,
+     "rtn": 0.0545775331556797
+    },
+    {
+     "name": "layers.32.shared_experts.w1.weight",
+     "gptq": 0.0024237975012511015,
+     "rtn": 0.006969938520342112
+    },
+    {
+     "name": "layers.32.attention.wk.weight",
+     "gptq": 0.0003853741509374231,
+     "rtn": 0.0009604780352674425
+    },
+    {
+     "name": "layers.32.attention.wo_gate.weight",
+     "gptq": 0.0002176476118620485,
+     "rtn": 0.0005454547936096787
+    },
+    {
+     "name": "layers.32.attention.wq.weight",
+     "gptq": 0.0005067806923761964,
+     "rtn": 0.0012586743105202913
+    },
+    {
+     "name": "layers.32.attention.wv.weight",
+     "gptq": 0.0002824749972205609,
+     "rtn": 0.0007114550680853426
+    },
+    {
+     "name": "layers.32.shared_experts.w2.weight",
+     "gptq": 0.005038131028413773,
+     "rtn": 0.022595807909965515
+    },
+    {
+     "name": "layers.32.attention.wo.weight",
+     "gptq": 0.006321425084024668,
+     "rtn": 0.017444085329771042
+    },
+    {
+     "name": "layers.34.shared_experts.w1.weight",
+     "gptq": 0.002568494761362672,
+     "rtn": 0.007468090392649174
+    },
+    {
+     "name": "layers.34.attention.wk.weight",
+     "gptq": 0.0004903700901195407,
+     "rtn": 0.001249356078915298
+    },
+    {
+     "name": "layers.34.attention.wo_gate.weight",
+     "gptq": 0.00017557712271809578,
+     "rtn": 0.0004528647114057094
+    },
+    {
+     "name": "layers.34.attention.wq.weight",
+     "gptq": 0.0007679904229007661,
+     "rtn": 0.0019578717183321714
+    },
+    {
+     "name": "layers.34.attention.wv.weight",
+     "gptq": 0.00032052089227363467,
+     "rtn": 0.0008107071043923497
+    },
+    {
+     "name": "layers.34.shared_experts.w2.weight",
+     "gptq": 0.0051432037726044655,
+     "rtn": 0.020778734236955643
+    },
+    {
+     "name": "layers.34.attention.wo.weight",
+     "gptq": 0.0049405405297875404,
+     "rtn": 0.01584351249039173
+    },
+    {
+     "name": "layers.36.shared_experts.w1.weight",
+     "gptq": 0.0019141815137118101,
+     "rtn": 0.005454074591398239
+    },
+    {
+     "name": "layers.36.attention.wk.weight",
+     "gptq": 0.0004654008662328124,
+     "rtn": 0.001128447474911809
+    },
+    {
+     "name": "layers.36.attention.wo_gate.weight",
+     "gptq": 0.0001798423327272758,
+     "rtn": 0.0004414441355038434
+    },
+    {
+     "name": "layers.36.attention.wq.weight",
+     "gptq": 0.0006578073371201754,
+     "rtn": 0.0015940398443490267
+    },
+    {
+     "name": "layers.36.attention.wv.weight",
+     "gptq": 0.0002961956197395921,
+     "rtn": 0.0007165078422985971
+    },
+    {
+     "name": "layers.36.shared_experts.w2.weight",
+     "gptq": 0.0032062726095318794,
+     "rtn": 0.018420986831188202
+    },
+    {
+     "name": "layers.36.attention.wo.weight",
+     "gptq": 0.005857754964381456,
+     "rtn": 0.014591491781175137
+    },
+    {
+     "name": "layers.38.attention.wk.weight",
+     "gptq": 0.0004625640867743641,
+     "rtn": 0.0013632468180730939
+    },
+    {
+     "name": "layers.38.attention.wo_gate.weight",
+     "gptq": 0.00010952009324682876,
+     "rtn": 0.0003343441057950258
+    },
+    {
+     "name": "layers.38.attention.wq.weight",
+     "gptq": 0.0006859178538434207,
+     "rtn": 0.0019779070280492306
+    },
+    {
+     "name": "layers.38.attention.wv.weight",
+     "gptq": 0.0003270104934927076,
+     "rtn": 0.000947222753893584
+    },
+    {
+     "name": "layers.38.attention.wo.weight",
+     "gptq": 0.0035786691587418318,
+     "rtn": 0.023267727345228195
+    },
+    {
+     "name": "layers.39.shared_experts.w1.weight",
+     "gptq": 0.0025766505859792233,
+     "rtn": 0.007647409103810787
+    },
+    {
+     "name": "layers.39.attention.indexer.wq_b.weight",
+     "gptq": 0.001442515873350203,
+     "rtn": 0.004599584732204676
+    },
+    {
+     "name": "layers.39.attention.wk.weight",
+     "gptq": 0.0009116561850532889,
+     "rtn": 0.0028872506227344275
+    },
+    {
+     "name": "layers.39.attention.wq.weight",
+     "gptq": 0.0021403715945780277,
+     "rtn": 0.006949818227440119
+    },
+    {
+     "name": "layers.39.attention.wv.weight",
+     "gptq": 0.001820557052269578,
+     "rtn": 0.006062495522201061
+    },
+    {
+     "name": "layers.39.shared_experts.w2.weight",
+     "gptq": 0.004178183153271675,
+     "rtn": 0.02227741666138172
+    },
+    {
+     "name": "layers.39.attention.wo.weight",
+     "gptq": 0.004758275113999844,
+     "rtn": 0.052744198590517044
+    },
+    {
+     "name": "layers.41.shared_experts.w1.weight",
+     "gptq": 0.0024864606093615294,
+     "rtn": 0.007742376532405615
+    },
+    {
+     "name": "layers.41.attention.wk.weight",
+     "gptq": 0.0004995208000764251,
+     "rtn": 0.0012709408765658736
+    },
+    {
+     "name": "layers.41.attention.wo_gate.weight",
+     "gptq": 0.00020133311045356095,
+     "rtn": 0.000507782562635839
+    },
+    {
+     "name": "layers.41.attention.wq.weight",
+     "gptq": 0.0007214322104118764,
+     "rtn": 0.0018238382181152701
+    },
+    {
+     "name": "layers.41.attention.wv.weight",
+     "gptq": 0.0002857804065570235,
+     "rtn": 0.0007264735759235919
+    },
+    {
+     "name": "layers.41.shared_experts.w2.weight",
+     "gptq": 0.003796733682975173,
+     "rtn": 0.0221850723028183
+    },
+    {
+     "name": "layers.41.attention.wo.weight",
+     "gptq": 0.003535267198458314,
+     "rtn": 0.01786368526518345
+    },
+    {
+     "name": "layers.43.shared_experts.w1.weight",
+     "gptq": 0.0022473460994660854,
+     "rtn": 0.006398770492523909
+    },
+    {
+     "name": "layers.43.attention.wk.weight",
+     "gptq": 0.00043620297219604254,
+     "rtn": 0.0011511676711961627
+    },
+    {
+     "name": "layers.43.attention.wo_gate.weight",
+     "gptq": 0.000224645875277929,
+     "rtn": 0.0005946072633378208
+    },
+    {
+     "name": "layers.43.attention.wq.weight",
+     "gptq": 0.0007049759151414037,
+     "rtn": 0.0018340605311095715
+    },
+    {
+     "name": "layers.43.attention.wv.weight",
+     "gptq": 0.00026568520115688443,
+     "rtn": 0.0007024870719760656
+    },
+    {
+     "name": "layers.43.shared_experts.w2.weight",
+     "gptq": 0.0034446981735527515,
+     "rtn": 0.018940797075629234
+    },
+    {
+     "name": "layers.43.attention.wo.weight",
+     "gptq": 0.003919373266398907,
+     "rtn": 0.014182884246110916
+    },
+    {
+     "name": "layers.45.shared_experts.w1.weight",
+     "gptq": 0.0010388996452093124,
+     "rtn": 0.005115445703268051
+    },
+    {
+     "name": "layers.45.attention.wk.weight",
+     "gptq": 0.00041273413808085024,
+     "rtn": 0.0011509186588227749
+    },
+    {
+     "name": "layers.45.attention.wo_gate.weight",
+     "gptq": 0.00018525478662922978,
+     "rtn": 0.0005223549669608474
+    },
+    {
+     "name": "layers.45.attention.wq.weight",
+     "gptq": 0.0005533249350264668,
+     "rtn": 0.0015411819331347942
+    },
+    {
+     "name": "layers.45.attention.wv.weight",
+     "gptq": 0.00024581304751336575,
+     "rtn": 0.0006877200794406235
+    },
+    {
+     "name": "layers.45.shared_experts.w2.weight",
+     "gptq": 0.0018993524136021733,
+     "rtn": 0.01930530183017254
+    },
+    {
+     "name": "layers.45.attention.wo.weight",
+     "gptq": 0.0039645652286708355,
+     "rtn": 0.019542399793863297
+    },
+    {
+     "name": "layers.47.attention.wk.weight",
+     "gptq": 0.0003957879380322993,
+     "rtn": 0.0011041907127946615
+    },
+    {
+     "name": "layers.47.attention.wo_gate.weight",
+     "gptq": 0.00014895062486175448,
+     "rtn": 0.00042197658331133425
+    },
+    {
+     "name": "layers.47.attention.wq.weight",
+     "gptq": 0.0007665282464586198,
+     "rtn": 0.002131571527570486
+    },
+    {
+     "name": "layers.47.attention.wv.weight",
+     "gptq": 0.00031917638261802495,
+     "rtn": 0.0008825944969430566
+    },
+    {
+     "name": "layers.47.attention.wo.weight",
+     "gptq": 0.0038925018161535263,
+     "rtn": 0.019547998905181885
+    },
+    {
+     "name": "layers.48.shared_experts.w1.weight",
+     "gptq": 0.0018512364476919174,
+     "rtn": 0.006332116201519966
+    },
+    {
+     "name": "layers.48.attention.indexer.wq_b.weight",
+     "gptq": 0.0008975848904810846,
+     "rtn": 0.0026131062768399715
+    },
+    {
+     "name": "layers.48.attention.wk.weight",
+     "gptq": 0.0011203634785488248,
+     "rtn": 0.0032798813190311193
+    },
+    {
+     "name": "layers.48.attention.wq.weight",
+     "gptq": 0.0024868962354958057,
+     "rtn": 0.007278945297002792
+    },
+    {
+     "name": "layers.48.attention.wv.weight",
+     "gptq": 0.003136411774903536,
+     "rtn": 0.009138024412095547
+    },
+    {
+     "name": "layers.48.shared_experts.w2.weight",
+     "gptq": 0.0035355379804968834,
+     "rtn": 0.026664886623620987
+    },
+    {
+     "name": "layers.48.attention.wo.weight",
+     "gptq": 0.0033412014599889517,
+     "rtn": 0.03771032765507698
+    },
+    {
+     "name": "layers.50.shared_experts.w1.weight",
+     "gptq": 0.0026231887750327587,
+     "rtn": 0.007848354056477547
+    },
+    {
+     "name": "layers.50.attention.wk.weight",
+     "gptq": 0.000490012695081532,
+     "rtn": 0.0011997480178251863
+    },
+    {
+     "name": "layers.50.attention.wo_gate.weight",
+     "gptq": 0.0001668555778451264,
+     "rtn": 0.00043412327067926526
+    },
+    {
+     "name": "layers.50.attention.wq.weight",
+     "gptq": 0.0009531264659017324,
+     "rtn": 0.0023060902021825314
+    },
+    {
+     "name": "layers.50.attention.wv.weight",
+     "gptq": 0.0004019534098915756,
+     "rtn": 0.0009761242545209825
+    },
+    {
+     "name": "layers.50.shared_experts.w2.weight",
+     "gptq": 0.00397659232839942,
+     "rtn": 0.02254069223999977
+    },
+    {
+     "name": "layers.50.attention.wo.weight",
+     "gptq": 0.0046264054253697395,
+     "rtn": 0.01901932805776596
+    },
+    {
+     "name": "layers.52.shared_experts.w1.weight",
+     "gptq": 0.002636171178892255,
+     "rtn": 0.006968297529965639
+    },
+    {
+     "name": "layers.52.attention.wk.weight",
+     "gptq": 0.0005513060023076832,
+     "rtn": 0.0013296104734763503
+    },
+    {
+     "name": "layers.52.attention.wo_gate.weight",
+     "gptq": 0.00035912913153879344,
+     "rtn": 0.0008783144294284284
+    },
+    {
+     "name": "layers.52.attention.wq.weight",
+     "gptq": 0.0010042425710707903,
+     "rtn": 0.00241873599588871
+    },
+    {
+     "name": "layers.52.attention.wv.weight",
+     "gptq": 0.00046312023187056184,
+     "rtn": 0.0011157906847074628
+    },
+    {
+     "name": "layers.52.shared_experts.w2.weight",
+     "gptq": 0.004011264070868492,
+     "rtn": 0.020176516845822334
+    },
+    {
+     "name": "layers.52.attention.wo.weight",
+     "gptq": 0.005612194072455168,
+     "rtn": 0.016384616494178772
+    },
+    {
+     "name": "layers.54.shared_experts.w1.weight",
+     "gptq": 0.002793024992570281,
+     "rtn": 0.007516914512962103
+    },
+    {
+     "name": "layers.54.attention.wk.weight",
+     "gptq": 0.00045849598245695233,
+     "rtn": 0.0011827454436570406
+    },
+    {
+     "name": "layers.54.attention.wo_gate.weight",
+     "gptq": 0.000288401119178161,
+     "rtn": 0.0007515386096201837
+    },
+    {
+     "name": "layers.54.attention.wq.weight",
+     "gptq": 0.000586430134717375,
+     "rtn": 0.0015100403688848019
+    },
+    {
+     "name": "layers.54.attention.wv.weight",
+     "gptq": 0.00035249567008577287,
+     "rtn": 0.0009072318207472563
+    },
+    {
+     "name": "layers.54.shared_experts.w2.weight",
+     "gptq": 0.00450505968183279,
+     "rtn": 0.023557348176836967
+    },
+    {
+     "name": "layers.54.attention.wo.weight",
+     "gptq": 0.004143300466239452,
+     "rtn": 0.020516717806458473
+    },
+    {
+     "name": "layers.56.attention.wk.weight",
+     "gptq": 0.00038258288986980915,
+     "rtn": 0.0009467940544709563
+    },
+    {
+     "name": "layers.56.attention.wo_gate.weight",
+     "gptq": 0.00025326074683107436,
+     "rtn": 0.0006345774745568633
+    },
+    {
+     "name": "layers.56.attention.wq.weight",
+     "gptq": 0.0007211181218735874,
+     "rtn": 0.0017712329281494021
+    },
+    {
+     "name": "layers.56.attention.wv.weight",
+     "gptq": 0.0004286550683900714,
+     "rtn": 0.0010566044365987182
+    },
+    {
+     "name": "layers.56.attention.wo.weight",
+     "gptq": 0.004896336700767279,
+     "rtn": 0.015915364027023315
+    },
+    {
+     "name": "layers.57.shared_experts.w1.weight",
+     "gptq": 0.0023253418039530516,
+     "rtn": 0.00633148243650794
+    },
+    {
+     "name": "layers.57.attention.indexer.wq_b.weight",
+     "gptq": 0.0015217348700389266,
+     "rtn": 0.004343980457633734
+    },
+    {
+     "name": "layers.57.attention.wk.weight",
+     "gptq": 0.001233762362971902,
+     "rtn": 0.003395095933228731
+    },
+    {
+     "name": "layers.57.attention.wq.weight",
+     "gptq": 0.0028851886745542288,
+     "rtn": 0.008054714649915695
+    },
+    {
+     "name": "layers.57.attention.wv.weight",
+     "gptq": 0.0026121109258383512,
+     "rtn": 0.006981112062931061
+    },
+    {
+     "name": "layers.57.shared_experts.w2.weight",
+     "gptq": 0.003317958442494273,
+     "rtn": 0.020207444205880165
+    },
+    {
+     "name": "layers.57.attention.wo.weight",
+     "gptq": 0.0032380702905356884,
+     "rtn": 0.022583819925785065
+    },
+    {
+     "name": "layers.59.shared_experts.w1.weight",
+     "gptq": 0.002371456939727068,
+     "rtn": 0.007721537258476019
+    },
+    {
+     "name": "layers.59.attention.wk.weight",
+     "gptq": 0.0004903898807242513,
+     "rtn": 0.001150848693214357
+    },
+    {
+     "name": "layers.59.attention.wo_gate.weight",
+     "gptq": 0.00038182042771950364,
+     "rtn": 0.0008951483177952468
+    },
+    {
+     "name": "layers.59.attention.wq.weight",
+     "gptq": 0.0008804426179267466,
+     "rtn": 0.0020424749236553907
+    },
+    {
+     "name": "layers.59.attention.wv.weight",
+     "gptq": 0.0004981066449545324,
+     "rtn": 0.001165919122286141
+    },
+    {
+     "name": "layers.59.shared_experts.w2.weight",
+     "gptq": 0.005199745763093233,
+     "rtn": 0.02284007892012596
+    },
+    {
+     "name": "layers.59.attention.wo.weight",
+     "gptq": 0.0048270574770867825,
+     "rtn": 0.01633165031671524
+    },
+    {
+     "name": "layers.61.shared_experts.w1.weight",
+     "gptq": 0.0024649156257510185,
+     "rtn": 0.00807213969528675
+    },
+    {
+     "name": "layers.61.attention.wk.weight",
+     "gptq": 0.0005273994174785912,
+     "rtn": 0.0012165565276518464
+    },
+    {
+     "name": "layers.61.attention.wo_gate.weight",
+     "gptq": 0.00041847018292173743,
+     "rtn": 0.000980860786512494
+    },
+    {
+     "name": "layers.61.attention.wq.weight",
+     "gptq": 0.0009478658903390169,
+     "rtn": 0.0021871014032512903
+    },
+    {
+     "name": "layers.61.attention.wv.weight",
+     "gptq": 0.0005227235378697515,
+     "rtn": 0.001200457219965756
+    },
+    {
+     "name": "layers.61.shared_experts.w2.weight",
+     "gptq": 0.00507664168253541,
+     "rtn": 0.016470633447170258
+    },
+    {
+     "name": "layers.61.attention.wo.weight",
+     "gptq": 0.004782692063599825,
+     "rtn": 0.018098408356308937
+    },
+    {
+     "name": "layers.63.attention.wk.weight",
+     "gptq": 0.00040719605749472976,
+     "rtn": 0.0009737452492117882
+    },
+    {
+     "name": "layers.63.attention.wo_gate.weight",
+     "gptq": 0.0002609914808999747,
+     "rtn": 0.0006299815140664577
+    },
+    {
+     "name": "layers.63.attention.wq.weight",
+     "gptq": 0.0005420410307124257,
+     "rtn": 0.0012932936660945415
+    },
+    {
+     "name": "layers.63.attention.wv.weight",
+     "gptq": 0.0005343829980120063,
+     "rtn": 0.001270917127840221
+    },
+    {
+     "name": "layers.63.attention.wo.weight",
+     "gptq": 0.006247360724955797,
+     "rtn": 0.016209596768021584
+    },
+    {
+     "name": "layers.64.shared_experts.w1.weight",
+     "gptq": 0.0015795931685715914,
+     "rtn": 0.005230320617556572
+    },
+    {
+     "name": "layers.64.attention.indexer.wq_b.weight",
+     "gptq": 0.0015643107471987605,
+     "rtn": 0.004185748752206564
+    },
+    {
+     "name": "layers.64.attention.wk.weight",
+     "gptq": 0.0012109446106478572,
+     "rtn": 0.003137708641588688
+    },
+    {
+     "name": "layers.64.attention.wq.weight",
+     "gptq": 0.002343088388442993,
+     "rtn": 0.0060979705303907394
+    },
+    {
+     "name": "layers.64.attention.wv.weight",
+     "gptq": 0.003814026713371277,
+     "rtn": 0.009782150387763977
+    },
+    {
+     "name": "layers.64.shared_experts.w2.weight",
+     "gptq": 0.0027870212215930223,
+     "rtn": 0.017832573503255844
+    },
+    {
+     "name": "layers.64.attention.wo.weight",
+     "gptq": 0.003701728070154786,
+     "rtn": 0.027036091312766075
+    },
+    {
+     "name": "layers.66.shared_experts.w1.weight",
+     "gptq": 0.0010459182085469365,
+     "rtn": 0.004325880203396082
+    },
+    {
+     "name": "layers.66.attention.wk.weight",
+     "gptq": 0.0004898483748547733,
+     "rtn": 0.001165621099062264
+    },
+    {
+     "name": "layers.66.attention.wo_gate.weight",
+     "gptq": 0.00025339602143503726,
+     "rtn": 0.0006314297788776457
+    },
+    {
+     "name": "layers.66.attention.wq.weight",
+     "gptq": 0.0007145729032345116,
+     "rtn": 0.0016961605288088322
+    },
+    {
+     "name": "layers.66.attention.wv.weight",
+     "gptq": 0.0006117873126640916,
+     "rtn": 0.0014435651246458292
+    },
+    {
+     "name": "layers.66.shared_experts.w2.weight",
+     "gptq": 0.002840441884472966,
+     "rtn": 0.015573208220303059
+    },
+    {
+     "name": "layers.66.attention.wo.weight",
+     "gptq": 0.00227816728875041,
+     "rtn": 0.014411695301532745
+    },
+    {
+     "name": "layers.69.ffn.ffn.w1.weight",
+     "gptq": 0.0008674538694322109,
+     "rtn": 0.0035352560225874186
+    },
+    {
+     "name": "layers.68.attention.wk.weight",
+     "gptq": 0.0003803657600656152,
+     "rtn": 0.000931996270082891
+    },
+    {
+     "name": "layers.68.attention.wo_gate.weight",
+     "gptq": 0.00016869130195118487,
+     "rtn": 0.00044437521137297153
+    },
+    {
+     "name": "layers.68.attention.wq.weight",
+     "gptq": 0.0005160832079127431,
+     "rtn": 0.0012500942684710026
+    },
+    {
+     "name": "layers.68.attention.wv.weight",
+     "gptq": 0.0005571683868765831,
+     "rtn": 0.0013380057644098997
+    },
+    {
+     "name": "layers.69.ffn.ffn.w2.weight",
+     "gptq": 0.0012778531527146697,
+     "rtn": 0.010211646556854248
+    },
+    {
+     "name": "layers.68.attention.wo.weight",
+     "gptq": 0.003273241687566042,
+     "rtn": 0.017599914222955704
+    },
+    {
+     "name": "layers.71.ffn.ffn.w1.weight",
+     "gptq": 0.0010811397805809975,
+     "rtn": 0.003872139612212777
+    },
+    {
+     "name": "layers.70.attention.wk.weight",
+     "gptq": 0.0003927095385733992,
+     "rtn": 0.0010616175131872296
+    },
+    {
+     "name": "layers.70.attention.wo_gate.weight",
+     "gptq": 0.00021790488972328603,
+     "rtn": 0.0006037993589416146
+    },
+    {
+     "name": "layers.70.attention.wq.weight",
+     "gptq": 0.0004430878907442093,
+     "rtn": 0.0011933076893910766
+    },
+    {
+     "name": "layers.70.attention.wv.weight",
+     "gptq": 0.0004895417368970811,
+     "rtn": 0.0013217427767813206
+    },
+    {
+     "name": "layers.71.ffn.ffn.w2.weight",
+     "gptq": 0.00018460297724232078,
+     "rtn": 0.004500394221395254
+    },
+    {
+     "name": "layers.70.attention.wo.weight",
+     "gptq": 0.004308604635298252,
+     "rtn": 0.006829859223216772
+    }
+   ]
+  }
+ }
+}

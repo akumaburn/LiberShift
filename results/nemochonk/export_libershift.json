@@ -1,0 +1,31 @@
+{
+ "note": "The accepted edit: what it touched and how far it moved the weights.",
+ "accepted": {
+  "method": "LiberShift",
+  "direction": "per-layer",
+  "q": 0.975,
+  "gamma": 1.0,
+  "atoms": 267264,
+  "redirect_atoms": 6682,
+  "composition": {
+   "latent": 1446,
+   "shared": 1530,
+   "dense_ffn": 448,
+   "gdp_out": 1727,
+   "attn_out": 1531
+  },
+  "edited_tensors": 100,
+  "rewritten_shards": 3,
+  "mean_acceptance_score_base": -16.106472277641295,
+  "relative_change": 0.02129592415449119,
+  "timing_s": {
+   "load": 54.2,
+   "capture_800": 4946.3,
+   "directions_and_gradient": 499.4,
+   "attribute_and_rank": 0.1,
+   "edit": 3.4,
+   "write_checkpoint": 56.7
+  },
+  "total_s": 5560.1
+ }
+}
