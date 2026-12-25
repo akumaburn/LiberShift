@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import torch
 
-from .model import LoadedModel, load_model
+from .model import LoadedModel, load_model, require_gain_backend
 
 # ``post_norm`` applies to the whole sublayer output, so one gain per kind.
 _GAIN_ATTR = {
@@ -65,7 +65,13 @@ class MuseGlimmer(LoadedModel):
 
 
 def load(path, **kwargs) -> MuseGlimmer:
-    """Load the checkpoint and return it as a sandwich-norm-aware model."""
-    lm = load_model(path, **kwargs)
+    """Load the checkpoint and return it as a sandwich-norm-aware model.
+
+    ``load_model`` refuses a sandwich-norm decoder that reports no gain, so the
+    check is deferred until the class is in place and then run, which is what
+    confirms this backend actually covers the norms the checkpoint has.
+    """
+    lm = load_model(path, check_gain=False, **kwargs)
     lm.__class__ = MuseGlimmer
+    require_gain_backend(lm)
     return lm

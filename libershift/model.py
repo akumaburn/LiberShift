@@ -189,7 +189,7 @@ class LoadedModel:
         return torch.cat(chunks, dim=0)
 
 
-def load_model(spec_path: Path | str) -> LoadedModel:
+def load_model(spec_path: Path | str, check_gain: bool = True) -> LoadedModel:
     path = str(spec_path)
     tokenizer = AutoTokenizer.from_pretrained(path, padding_side="left")
     if tokenizer.pad_token_id is None:
@@ -207,7 +207,7 @@ def load_model(spec_path: Path | str) -> LoadedModel:
     attention_atoms = (
         "columns" if any(hasattr(layer, "linear_attn") for layer in layers) else "heads"
     )
-    return LoadedModel(
+    lm = LoadedModel(
         model=model,
         tokenizer=tokenizer,
         layers=layers,
@@ -216,6 +216,37 @@ def load_model(spec_path: Path | str) -> LoadedModel:
         attention_atoms=attention_atoms,
         capture_batch_size=12 if attention_atoms == "columns" else BATCH_SIZE,
         grad_batch_size=4 if attention_atoms == "columns" else 8,
+    )
+    if check_gain:
+        require_gain_backend(lm)
+    return lm
+
+
+# A sublayer whose output is normed before the residual add writes in a basis of
+# its own; see LoadedModel.planes.  Spotting the structure is reliable, but the
+# convention is not: one family stores the gain and another stores the offset of
+# a zero-initialised norm, so the applied gain is 1 + weight.  Guessing wrong
+# flips the sign of part of the edit, which is worse than not running, so the
+# loader refuses rather than assumes.
+SANDWICH_NORMS = ("post_feedforward_layernorm", "post_attention_layernorm")
+
+
+def require_gain_backend(lm: LoadedModel) -> None:
+    """Refuse to edit a sandwich-norm decoder through a backend that ignores it."""
+    if not lm.layers:
+        return
+    found = [n for n in SANDWICH_NORMS if getattr(lm.layers[0], n, None) is not None]
+    if not found:
+        return
+    if any(lm.out_gain(k, 0) is not None for k in ("feature", "head")):
+        return
+    raise RuntimeError(
+        f"{type(lm.model).__name__} norms each sublayer's output before the "
+        f"residual add ({', '.join(found)}), so its write matrices are not in "
+        "the residual basis and an edit fitted as if they were would push part "
+        "of the model the wrong way. Load it through a backend that reports "
+        "out_gain (see libershift.muse), after checking whether the stored "
+        "tensor is the gain or the offset of a zero-initialised norm."
     )
 
 
