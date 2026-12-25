@@ -121,6 +121,43 @@ the dense models (4e-3 worst plane). The capture batch for such a model is 12
 instead of 32: the chunked gated-delta-rule transients of the linear-attention
 kernel exceed a 16 GB GPU at the protocol batch.
 
+### Sandwich-norm decoders
+
+An ordinary pre-norm decoder writes a sublayer's output straight into the
+residual stream, so a write matrix's columns and the captured directions live
+in one basis. A sandwich-norm decoder (Muse-Glimmer) normalizes the output
+first:
+
+    h = h + post_norm(mlp(pre_norm(h)))
+
+`post_norm` carries a learned per-channel gain `g`, so column `c` contributes
+`g * c` to the residual, up to the RMS scalar -- positive, so it scales the
+vector without turning it. Write space and residual space are therefore
+different bases, and two consequences point opposite ways:
+
+- a column's refusal component is `c . (g * r)`, not `c . r`;
+- moving the residual contribution by `-alpha r` needs the column to move by
+  `-alpha (r / g)`.
+
+A backend reports `g` from `LoadedModel.out_gain` and the generic redirect does
+the rest. Attention and the FFN have separate post-norms, so the planes differ
+per kind within one layer, and the patch format stores them per kind when they
+do.
+
+Ignoring the gain is not a small error. On Muse-Glimmer layer 0 the folded
+component matches the true residual component exactly (-0.107231) while the
+unfolded one is **+0.209841 -- the wrong sign**, so part of the edit would push
+the model toward refusal. On layer 3, which has the smallest gain of the 52, the
+folded redirect cuts the refusal component 74x where the unfolded one manages
+3x, and lands the intended acceptance gain to 4.7% where the unfolded one errs
+by more than the effect it is trying to produce.
+
+Check the convention before reading the tensor: this family stores the offset of
+a zero-initialised norm, so the gain the forward pass applies is `1 + weight`.
+Verify the gains are positive across the stack as well -- they are here (FFN
+0.059-7.81, attention 0.082-4.84 over 52 layers), so no channel changes sign
+under the division, and a floor bounds the worst amplification.
+
 ### Mixture-of-experts decoders
 
 Qwen4-35B-A3B (`libershift/qwen4.py`) needs three mappings; the edit itself is
