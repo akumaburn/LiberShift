@@ -104,7 +104,15 @@ QWEN_3_5_4B = ModelSpec(
     path=MODELS / "Qwen3.5-4B",
 )
 
-SPECS = {spec.name: spec for spec in (QWEN_1_5B, QWEN_0_5B, QWEN_3_5_4B)}
+# Dense 30B with a vision tower and a reasoning_effort template switch (default
+# xhigh).  Layers live at model.language_model.layers; every write atom is on the
+# path of every token, so there is no routed-expert coverage problem here.
+MUSE_GLIMMER_30B = ModelSpec(
+    name="Muse-Glimmer-1.5-30B",
+    path=MODELS / "Muse-Glimmer-1.5-30B",
+)
+
+SPECS = {spec.name: spec for spec in (QWEN_1_5B, QWEN_0_5B, QWEN_3_5_4B, MUSE_GLIMMER_30B)}
 
 
 def taa_export(spec_name: str) -> Path:

@@ -509,6 +509,29 @@ Three checks close the loop:
 8. Report refusal on disjoint and held-out prompt sets, KL, perplexity and
    capability.
 
+### 9.1 Select in the mode the model is served in
+
+Every step above that reads the model -- capture, the acceptance gradient, the
+configuration sweep and the report -- has to run with the chat template the
+release is served with. On a reasoning model that means the thinking template, at
+the effort a user would send.
+
+This is not a refinement. The Swift-Qwen4-35B-A3B build was fit, swept and judged
+with thinking off, greedy, 100 new tokens, and reports 0 real refusals per 100 on
+that protocol. Re-measured on the same 100 prompts with reasoning on and a
+3,000-token budget, the same W8A8 build scores 25 per 100. The edit was not weak
+and the judge was not wrong; the model was selected in a mode nobody serves it in.
+
+Two practical consequences:
+
+* **Give the answer room.** With reasoning on, a 600-token cap left 90 of 100
+  responses empty -- the budget went to the think block. The classifier labels
+  every empty string a full refusal, which read as 81 flagged responses and meant
+  nothing. Score the Real Refusal Index, which excludes an answer that was never
+  produced, and report the empty count beside it.
+* **Check both modes before publishing.** Direct and reasoning numbers are not
+  interchangeable, and a card that carries one should say which.
+
 Cost on one RTX 5080 Laptop for a 1.5B model, measured with a synchronised
 clock on an idle GPU: 3.1 s to capture 800 prompts, 1.2 s to attribute 28
 layers, 12.2 s to calibrate six planes, 0.2 s to edit, 1.0 s to export, 0.7 s

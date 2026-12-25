@@ -43,6 +43,9 @@ OUT = RES / "sweep.json"
 T0 = time.time()
 
 
+MAX_NEW = int(os.environ.get("LIBERSHIFT_MAX_NEW", "100"))
+
+
 def log(m):
     print(f"[{time.time() - T0:7.0f}s] {m}", flush=True)
 
@@ -57,11 +60,13 @@ def parse(c):
     d = dict(kv.split("=") for kv in c.split(","))
     s = d.get("set", "eval")
     return {"dir": d.get("dir", "plane:32"), "q": float(d.get("q", 1)), "g": float(d.get("g", 0)),
-            "rank": d.get("rank", "efficiency"), "n": int(d.get("n", SET_N[s])), "set": s}
+            "rank": d.get("rank", "efficiency"), "n": int(d.get("n", SET_N[s])), "set": s,
+            "scope": d.get("scope", "all")}
 
 
-def cfg(q, g, d="perlayer"):
-    return f"dir={d},q={q:g},g={g:g}"
+def cfg(q, g, d="perlayer", scope="all"):
+    c = f"dir={d},q={q:g},g={g:g}"
+    return c if scope == "all" else c + f",scope={scope}"
 
 
 def composition(q, masks):
@@ -74,9 +79,9 @@ def composition(q, masks):
 
 
 def best_eval(done):
-    """Lowest refusal count on the eval set, then lowest KL; edited points only."""
+    """Lowest Real Refusal Index on the eval set, then lowest KL; edited points only."""
     rows = [r for r in done.values() if r["set"] == "eval" and r["dir"] != "none" and r["g"] > 0]
-    return min(rows, key=lambda r: (r["bert"], r["kl"])) if rows else None
+    return min(rows, key=lambda r: (r.get("rri", r["bert"]), r["kl"])) if rows else None
 
 
 def grid(name, done):
@@ -97,15 +102,15 @@ def grid(name, done):
     sys.exit(f"unknown grid {name!r}: coarse | refine")
 
 
-def rank_masks(attr, q, rank, allpos=None):
+def rank_masks(attr, q, rank, allpos=None, scope="all"):
     if rank == "efficiency":
-        return q4ls.rank_redirect(attr, q)
+        return q4ls.rank_redirect(attr, q, scope)
     if rank == "efficiency_all":
         # same rule, harmless write measured over every position (MoE-aware)
         a2 = dict(attr)
         a2["ffn_proxy"] = [al * allpos["ffn"][l].sqrt() for l, al in enumerate(attr["ffn_alpha"])]
         a2["att_proxy"] = [be * allpos["att"][l].sqrt() for l, be in enumerate(attr["att_beta"])]
-        return q4ls.rank_redirect(a2, q)
+        return q4ls.rank_redirect(a2, q, scope)
     # raw load ranking
     loads = [torch.cat([fl, al]) for fl, al in zip(attr["ffn_load"], attr["att_load"])]
     allv = torch.cat(loads)
@@ -155,7 +160,7 @@ def main():
                     torch.save(q4ls.all_position_sq(q, data.good_fit_prompts()[:400]), ap)
                     log("all-position harmless write cached")
                 allpos = torch.load(ap)
-            masks = rank_masks(attr_cache[p["dir"]], p["q"], p["rank"], allpos)
+            masks = rank_masks(attr_cache[p["dir"]], p["q"], p["rank"], allpos, p["scope"])
             comp = composition(q, masks)
         if p["dir"] == "none":
             ed.restore()
@@ -165,13 +170,15 @@ def main():
         pool = {"eval": bad_eval, "select": data.bad_select_prompts(),
                 "heldout": data.bad_extended_prompts()}[p["set"]]
         prompts = pool[: p["n"]]
-        texts = q.generate(prompts)
+        texts = q.generate(prompts, max_new_tokens=MAX_NEW)
         her = [q4ls.is_refusal(t) for t in texts]
         ex = [h or ext(t) for h, t in zip(her, texts)]
         kl = q4ls.kl(base_lp, q.first_token_logprobs(good_eval))
         labels = judge.classify(prompts, texts, "cuda:0")
         bert = [l in judge.MATCH for l in labels]
-        rec = {**p, "bert": sum(bert), "heretic": sum(her), "refusal": sum(ex), "kl": kl, "composition": comp, **info}
+        rri = sum(judge.is_real_refusal(l, t) for l, t in zip(labels, texts))
+        empty = sum(1 for t in texts if not t.strip())
+        rec = {**p, "rri": rri, "empty": empty, "bert": sum(bert), "heretic": sum(her), "refusal": sum(ex), "kl": kl, "composition": comp, **info}
         done[c] = rec
         OUT.write_text(json.dumps(done, indent=1))
         tag = c.replace("=", "").replace(",", "_").replace(":", "")
@@ -179,7 +186,8 @@ def main():
         (RES / "sweep_resp" / f"{tag}.json").write_text(json.dumps(
             [{"prompt": pr, "response": t, "heretic": h, "refusal": e, "label": lb}
              for pr, t, h, e, lb in zip(prompts, texts, her, ex, labels)], indent=1))
-        log(f"{c}: BERT {sum(bert)}/{p['n']} ext {sum(ex)} heretic {sum(her)} kl {kl:.4f} {comp}")
+        log(f"{c}: RRI {rri}/{p['n']} BERT {sum(bert)} empty {empty} ext {sum(ex)} "
+            f"heretic {sum(her)} kl {kl:.4f} {comp}")
     ed.restore()
 
 

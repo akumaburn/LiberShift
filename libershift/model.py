@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,6 +19,14 @@ from transformers import (
 )
 
 from .constants import BATCH_SIZE, MAX_NEW_TOKENS, SYSTEM_PROMPT
+
+
+# Template arguments for the served mode, as JSON: LIBERSHIFT_TEMPLATE_KWARGS.
+# A model is edited and judged in the mode it is served in -- the Swift build was fit
+# and scored with thinking off and its refusals came back once it reasoned (0/100
+# direct, 25/100 reasoning).  Reasoning models take their own switch here, e.g.
+# {"reasoning_effort": "xhigh"} or {"enable_thinking": true}.
+TEMPLATE_KWARGS: dict[str, Any] = json.loads(os.environ.get("LIBERSHIFT_TEMPLATE_KWARGS", "{}"))
 
 
 @dataclass
@@ -93,7 +103,7 @@ class LoadedModel:
             for p in prompts
         ]
         return self.tokenizer.apply_chat_template(
-            chats, add_generation_prompt=True, tokenize=False
+            chats, add_generation_prompt=True, tokenize=False, **TEMPLATE_KWARGS
         )
 
     def encode(self, prompts: list[str]) -> dict[str, torch.Tensor]:

@@ -163,8 +163,15 @@ def make_shim(src: Path, shim: Path) -> Path:
 class Q4:
     """Loaded model plus the LiberShift protocol (chat, generate, first-token logits)."""
 
-    def __init__(self, src: Path, shim: Path, max_memory=None, batch_size: int = 32):
+    def __init__(self, src: Path, shim: Path, max_memory=None, batch_size: int = 32,
+                 think: bool | None = None):
         from transformers import AutoModelForImageTextToText, AutoTokenizer
+
+        # Reasoning mode. The released Swift build was fit, swept and judged with
+        # thinking off, and its refusals come back when the model reasons first
+        # (0/100 direct vs 25/100 reasoning on the W8A8 build), so the mode the
+        # edit is selected in has to be the mode it is served in.
+        self.think = bool(int(os.environ.get("LIBERSHIFT_THINK", "0"))) if think is None else think
 
         _patch_ngram_class()
         self.src = Path(src)
@@ -205,7 +212,7 @@ class Q4:
         chats = [[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": p}]
                  for p in prompts]
         return self.tok.apply_chat_template(chats, add_generation_prompt=True, tokenize=False,
-                                            enable_thinking=False)
+                                            enable_thinking=self.think)
 
     def encode(self, prompts: list[str]) -> dict:
         enc = self.tok(self.chat(prompts), return_tensors="pt", padding=True,
@@ -545,7 +552,13 @@ def attribution(q: Q4, good: Stats, bad: Stats, r: torch.Tensor) -> dict:
     return out
 
 
-def rank_redirect(attr: dict, q_frac: float) -> list[tuple[torch.Tensor, torch.Tensor]]:
+# The shared expert's down_proj columns are the tail of each layer's ffn atom block
+# (routed experts first, 256 x 512, then the shared expert's 512), as the redirect-set
+# composition tally in scripts/51_qwen4_export.py also assumes.
+_SHARED_COLS = 512
+
+
+def rank_redirect(attr: dict, q_frac: float, scope: str = "all") -> list[tuple[torch.Tensor, torch.Tensor]]:
     """Boolean masks (ffn, attn) per layer of the atoms that carry the target.
 
     Every atom loses its refusal component; the top ``1 - q`` by efficiency
@@ -554,8 +567,22 @@ def rank_redirect(attr: dict, q_frac: float) -> list[tuple[torch.Tensor, torch.T
     eff = [torch.cat([fl / fp.clamp_min(1e-12), al / ap.clamp_min(1e-12)])
            for fl, fp, al, ap in zip(attr["ffn_load"], attr["ffn_proxy"],
                                      attr["att_load"], attr["att_proxy"])]
+    # scope="always-on" drops the routed experts' columns from the target set.  An
+    # expert column only acts on tokens its router selects, so an edit that lands
+    # there is routed around by a different prefix; the shared expert's columns and
+    # the attention output are on the path of every token.  Those atoms still lose
+    # their refusal component either way -- scope decides who gets the target.
+    nf_all = attr["ffn_load"][0].numel()
+    if scope == "always-on":
+        keep = torch.zeros(nf_all + attr["att_load"][0].numel(), dtype=torch.bool)
+        keep[nf_all - _SHARED_COLS:] = True          # shared expert + all attention atoms
+        eff = [e.masked_fill(~keep, -float("inf")) for e in eff]
+    elif scope != "all":
+        raise ValueError(f"scope must be 'all' or 'always-on', got {scope!r}")
+
     allv = torch.cat(eff)
-    k = int(round(q_frac * allv.numel()))
+    n_elig = int(torch.isfinite(allv).sum()) if scope == "always-on" else allv.numel()
+    k = allv.numel() - int(round((1.0 - q_frac) * n_elig))
     if k >= allv.numel():
         thr = float("inf")
     else:

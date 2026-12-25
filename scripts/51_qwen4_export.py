@@ -44,6 +44,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--q", type=float, help="default: results/selection.json")
     ap.add_argument("--gamma", type=float, help="default: results/selection.json")
+    ap.add_argument("--scope", default="all", choices=("all", "always-on"),
+                    help="always-on: keep the target off the routed experts' columns")
     ap.add_argument("--out", required=True)
     ap.add_argument("--fit-prompts", type=int, default=400)
     args = ap.parse_args()
@@ -79,7 +81,7 @@ def main():
     a = target(grads, r, "grad")
     mark("directions_and_gradient")
     attr = q4ls.attribution(q, good, bad, r)
-    masks = q4ls.rank_redirect(attr, args.q)
+    masks = q4ls.rank_redirect(attr, args.q, args.scope)
     mark("attribute_and_rank")
     ed = q4ls.Editor(q)
     if hasattr(q4ls, "export_checkpoint"):
@@ -142,6 +144,7 @@ def finish(q, masks, info, score, times, t0, args, n_tensors, n_shards):
     n_red = int(sum(int(fm.sum() + am.sum()) for fm, am in masks))
     n_atoms = int(sum(fm.numel() + am.numel() for fm, am in masks))
     rec = {"method": "LiberShift", "direction": "per-layer", "q": args.q, "gamma": args.gamma,
+           "scope": args.scope, "selected_in": "reasoning" if os.environ.get("LIBERSHIFT_THINK") == "1" else "direct",
            "atoms": n_atoms, "redirect_atoms": n_red,
            "composition": composition(q, masks),
            "edited_tensors": n_tensors, "rewritten_shards": n_shards,
