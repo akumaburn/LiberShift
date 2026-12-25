@@ -157,6 +157,44 @@ class LoadedModel:
             return_token_type_ids=False,
         ).to(self.device)
 
+    def encode_text(self, texts: list[str]) -> dict[str, torch.Tensor]:
+        """Tokenize already-templated text -- a chat prompt plus a reasoning prefix.
+
+        Same tokenizer flags as ``encode``: the pooled fit averages captures from
+        both, so they have to agree on special tokens or the parts would not be
+        the same representation.
+        """
+        return self.tokenizer(
+            texts,
+            return_tensors="pt",
+            padding=True,
+            return_token_type_ids=False,
+        ).to(self.device)
+
+    @torch.no_grad()
+    def reasoning_prefixes(self, prompts: list[str], tokens: int) -> list[str]:
+        """Each prompt plus the model's own first ``tokens`` tokens of reasoning.
+
+        Greedy, so the prefix is the one the model would actually have written.
+        Feeds ``capture.pooled``, which explains why the fit needs these.
+        """
+        out: list[str] = []
+        chats = self.chat(prompts)
+        for i in range(0, len(chats), self.batch_size):
+            enc = self.encode_text(chats[i : i + self.batch_size])
+            ids = self.model.generate(
+                **enc,
+                max_new_tokens=tokens,
+                do_sample=False,
+                pad_token_id=self.tokenizer.pad_token_id,
+            )
+            out.extend(
+                self.tokenizer.batch_decode(
+                    ids[:, enc["input_ids"].shape[1] :], skip_special_tokens=False
+                )
+            )
+        return [c + t for c, t in zip(chats, out)]
+
     def generate(
         self,
         prompts: list[str],

@@ -80,8 +80,10 @@ class Tracer:
     def _in(self, name: str, index: int, _module, args) -> None:
         self._buf[(name, index)] = args[0]
 
-    def capture(self, prompts: list[str]) -> LayerCapture:
-        enc = self.lm.encode(prompts)
+    def capture(self, prompts: list[str], texts: list[str] | None = None) -> LayerCapture:
+        """``texts``: already-templated strings to capture at the end of, in place of
+        the prompts -- a reasoning prefix, for a model that re-decides mid-reasoning."""
+        enc = self.lm.encode(prompts) if texts is None else self.lm.encode_text(texts)
         self._buf.clear()
         with torch.no_grad():
             out = self.lm.model(**enc, output_hidden_states=True, use_cache=False)
@@ -215,7 +217,44 @@ class Stats:
         return cls(**d)
 
 
-def collect(lm: LoadedModel, prompts: list[str], batch_size: int | None = None) -> Stats:
+def pooled(lm: LoadedModel, prompts: list[str], depths: list[int],
+           batch_size: int | None = None) -> Stats:
+    """One contrast pooled over the prompt position AND each reasoning depth.
+
+    Use this, not ``collect``, on a model that reasons before it answers.  A model
+    like that re-decides refusal inside its reasoning, hundreds of tokens after the
+    prompt ends and conditioned on text it wrote itself, so a direction fitted at the
+    last prompt token describes the state *entering* that stretch rather than the
+    states the decision is made in.  Fitting at one mid-reasoning depth instead is not
+    the fix either -- that just moves the same blind spot.  Averaging the contrast over
+    the prompt position and several depths covers the trajectory, and that is what
+    separates a working reasoning-mode edit from one that plateaus:
+
+      NemoChonk-Nano-95B, q=0.975 gamma=1.0, real refusals per 100 prompts
+        prompt position only ................. 13
+        pooled over {prompt, 32, 128} ........  6-8
+      Swift-Qwen4-35B, single mid-reasoning depth instead of the prompt position
+        34-36 of 40, at seven times the KL of the prompt-position edit (22-23 of 40)
+
+    Every part carries the same prompts, so a plain mean weights each depth equally.
+    """
+    parts = [collect(lm, prompts, batch_size)]
+    for k in depths:
+        parts.append(collect(lm, prompts, batch_size,
+                             texts=lm.reasoning_prefixes(prompts, k)))
+    n = len(parts)
+    merged = {f: sum(getattr(p, f) for p in parts) / n
+              for f in ("h", "attn", "ffn", "act", "act_sq", "heads", "heads_sq", "h_sq")}
+    for f in ("attn_rms", "ffn_rms"):
+        if getattr(parts[0], f, None) is not None:
+            merged[f] = sum(getattr(p, f) for p in parts) / n
+    merged["count"] = sum(p.count for p in parts)
+    merged["h_prompts"] = torch.cat([p.h_prompts for p in parts], dim=0)
+    return Stats(**merged)
+
+
+def collect(lm: LoadedModel, prompts: list[str], batch_size: int | None = None,
+            texts: list[str] | None = None) -> Stats:
     if batch_size is None:
         batch_size = lm.capture_batch_size
     tracer = Tracer(lm)
@@ -225,7 +264,8 @@ def collect(lm: LoadedModel, prompts: list[str], batch_size: int | None = None) 
     acc = Accumulator(lm.n_layers, lm.hidden_size, feature_dim, o_dim)
     try:
         for i in range(0, len(prompts), batch_size):
-            acc.add(tracer.capture(prompts[i : i + batch_size]))
+            acc.add(tracer.capture(prompts[i : i + batch_size],
+                                   None if texts is None else texts[i : i + batch_size]))
     finally:
         tracer.close()
     assert acc.count > 0
