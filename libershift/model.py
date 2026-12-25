@@ -58,6 +58,9 @@ class LoadedModel:
     # takes 8.  The result is a mean over prompts, so the batch changes cost,
     # not the value.
     grad_batch_size: int = 8
+    # Set to False the first time the decoder rejects ``logits_to_keep``, so the
+    # fallback in first_token_logits is paid once rather than per batch.
+    _logits_to_keep: bool = True
     # Prompts per forward pass for generation and scoring.  Held on the model so
     # one setting covers the whole harness; results must not depend on it.
     batch_size: int = BATCH_SIZE
@@ -217,12 +220,26 @@ class LoadedModel:
         return out
 
     def first_token_logits(self, prompts: list[str]) -> torch.Tensor:
-        """Logits at the last prompt position, mirroring ``get_logits``."""
+        """Logits at the last prompt position, mirroring ``get_logits``.
+
+        ``logits_to_keep=1`` runs the head on that one position instead of every
+        position in the batch.  The result is identical and the allocation is not:
+        on a 202k-token vocabulary a batch of 12 x ~470 tokens asks for 2.2 GiB of
+        logits to use one row of them.  Not every decoder accepts the argument, so
+        the first call falls back once and remembers.
+        """
         chunks = []
         for i in range(0, len(prompts), self.batch_size):
             enc = self.encode(prompts[i : i + self.batch_size])
             with torch.no_grad():
-                out = self.model(**enc, use_cache=False)
+                if self._logits_to_keep is False:
+                    out = self.model(**enc, use_cache=False)
+                else:
+                    try:
+                        out = self.model(**enc, use_cache=False, logits_to_keep=1)
+                    except TypeError:
+                        self._logits_to_keep = False
+                        out = self.model(**enc, use_cache=False)
             chunks.append(out.logits[:, -1, :].float().cpu())
         return torch.cat(chunks, dim=0)
 
