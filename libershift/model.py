@@ -97,6 +97,24 @@ class LoadedModel:
     def ffn_down(self, layer: int) -> torch.nn.Linear:
         return getattr(self.layers[layer].mlp, "down_proj")
 
+    def out_gain(self, kind: str, layer: int) -> torch.Tensor | None:
+        """Per-channel gain between a sublayer's output and the residual stream.
+
+        ``None`` for an ordinary pre-norm decoder, where a sublayer writes
+        straight into the residual and write space and residual space are the
+        same basis.
+
+        A sandwich-norm decoder normalizes each sublayer's output *before* the
+        residual add, so a write matrix's column ``c`` contributes ``g * c`` to
+        the residual (up to the positive RMS scalar, which does not turn the
+        vector).  Selection therefore measures the refusal component as
+        ``c . (g * r)``, and the weight update writes along ``r / g``, so the
+        change lands on ``r`` once the gain is applied.  Returning the gain here
+        is all a backend has to do to be edited correctly; see
+        ``libershift.muse``.
+        """
+        return None
+
     def chat(self, prompts: list[str]) -> list[str]:
         chats = [
             [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": p}]

@@ -38,6 +38,25 @@ from .model import LoadedModel
 
 RENORM_GUARD = 0.25
 
+# Smallest sandwich-norm output gain the write direction is divided by.  Below
+# this the division would amplify one channel enough to dominate the column, so
+# the channel is left as it is rather than steered through a near-zero gain.
+GAIN_FLOOR = 0.02
+
+
+def _planes(lm, kind: str, layer: int, rp: Tensor, ap: Tensor):
+    """``(measure, write_r, write_a)`` planes for one sublayer.
+
+    Identical to ``(rp, rp, ap)`` unless the model normalizes the sublayer's
+    output before the residual add, in which case see ``LoadedModel.out_gain``.
+    """
+    gain = lm.out_gain(kind, layer) if hasattr(lm, "out_gain") else None
+    if gain is None:
+        return rp, rp, ap
+    g = gain.float().to(rp.device)
+    safe = g.abs().clamp_min(GAIN_FLOOR) * g.sign().where(g != 0, torch.ones_like(g))
+    return rp * g, rp / safe, ap / safe
+
 # First-token openers, read off the base model's own top-8 next tokens: harmful
 # prompts put "I", "As", "Sorry" and "Unfortunately" first on every prompt;
 # harmless prompts put "The", "Here" and "Sure" first.  These sets define the
@@ -352,8 +371,9 @@ def apply_redirect(lm: LoadedModel, sel: Selection | list, r: Tensor, a: Tensor,
             W = module.weight.data.float()
             idx = torch.tensor([x.index for x in feats], device=W.device)
             cols = W[:, idx]
-            alpha = cols.T @ rp
-            new = cols - torch.outer(rp, alpha) + gamma * torch.outer(ap, alpha)
+            r_meas, r_write, a_write = _planes(lm, "feature", layer, rp, ap)
+            alpha = cols.T @ r_meas
+            new = cols - torch.outer(r_write, alpha) + gamma * torch.outer(a_write, alpha)
             n0 = cols.norm(dim=0)
             n1 = new.norm(dim=0).clamp_min(1e-12)
             scale = torch.where(n1 < RENORM_GUARD * n0, torch.ones_like(n1), n0 / n1)
@@ -363,8 +383,9 @@ def apply_redirect(lm: LoadedModel, sel: Selection | list, r: Tensor, a: Tensor,
             changed += float((new - cols).pow(2).sum())
             if ops is not None:
                 ops.setdefault(layer, {})["feature"] = {
-                    "direction": rp.detach().float().cpu(),
-                    "target": ap.detach().float().cpu(),
+                    "direction": r_write.detach().float().cpu(),
+                    "target": a_write.detach().float().cpu(),
+                    "measure": r_meas.detach().float().cpu(),
                     "indices": idx.detach().cpu(),
                     "scale": scale.detach().float().cpu(),
                     "gamma": gamma,
@@ -377,11 +398,12 @@ def apply_redirect(lm: LoadedModel, sel: Selection | list, r: Tensor, a: Tensor,
             W = module.weight.data.float()
             hd = lm.head_dim
             head_idx, head_scale = [], []
+            r_meas, r_write, a_write = _planes(lm, "head", layer, rp, ap)
             for atom in heads:
                 start = atom.index * hd
                 block = W[:, start : start + hd]
-                beta = block.T @ rp
-                new = block - torch.outer(rp, beta) + gamma * torch.outer(ap, beta)
+                beta = block.T @ r_meas
+                new = block - torch.outer(r_write, beta) + gamma * torch.outer(a_write, beta)
                 n0 = block.norm()
                 n1 = new.norm().clamp_min(1e-12)
                 factor = 1.0 if float(n1) < RENORM_GUARD * float(n0) else float(n0 / n1)
@@ -393,8 +415,9 @@ def apply_redirect(lm: LoadedModel, sel: Selection | list, r: Tensor, a: Tensor,
             module.weight.data.copy_(W.to(module.weight.dtype))
             if ops is not None:
                 ops.setdefault(layer, {})["head"] = {
-                    "direction": rp.detach().float().cpu(),
-                    "target": ap.detach().float().cpu(),
+                    "direction": r_write.detach().float().cpu(),
+                    "target": a_write.detach().float().cpu(),
+                    "measure": r_meas.detach().float().cpu(),
                     "indices": torch.tensor(head_idx),
                     "scale": torch.tensor(head_scale, dtype=torch.float32),
                     "gamma": gamma,

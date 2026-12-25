@@ -128,6 +128,19 @@ def write_redirect_patch(out: Path, ops: dict[int, dict[str, dict]], meta: dict)
             scale = op["scale"].float()
             arrays[f"{kind}_index_{layer}"] = idx.numpy().astype(np.int32)
             arrays[f"{kind}_scale_{layer}"] = scale.numpy().astype(np.float32)
+            # A sandwich-norm decoder normalizes each sublayer's output before
+            # the residual add, so attention and the FFN see different gains:
+            # their planes are not the layer-shared pair above, and the
+            # component is measured along a third vector.  Stored per kind only
+            # when they actually differ, so an ordinary decoder's patch keeps
+            # its previous layout byte for byte.
+            kr, ka = op["direction"].float(), op["target"].float()
+            km = op.get("measure")
+            if not torch.equal(kr, r) or not torch.equal(ka, a):
+                arrays[f"{kind}_direction_{layer}"] = kr.numpy().astype(np.float32)
+                arrays[f"{kind}_target_{layer}"] = ka.numpy().astype(np.float32)
+            if km is not None and not torch.equal(km.float(), kr):
+                arrays[f"{kind}_measure_{layer}"] = km.float().numpy().astype(np.float32)
             matrices.append({
                 "layer": layer,
                 "kind": kind,
@@ -163,22 +176,30 @@ def _apply_redirect_ops(lm, payload: dict, npz) -> int:
     touched = 0
     for entry in payload["matrices"]:
         layer, kind, gamma = entry["layer"], entry["kind"], float(entry["gamma"])
-        r = torch.from_numpy(npz[f"direction_{layer}"]).float().to(lm.device)
-        a = torch.from_numpy(npz[f"target_{layer}"]).float().to(lm.device)
+        def _plane(name: str, shared: str) -> torch.Tensor:
+            key = f"{kind}_{name}_{layer}"
+            if key not in npz.files:
+                key = f"{shared}_{layer}"
+            return torch.from_numpy(npz[key]).float().to(lm.device)
+
+        r = _plane("direction", "direction")
+        a = _plane("target", "target")
+        # Absent unless the sublayer's output is normed before the residual add.
+        m = _plane("measure", "direction") if f"{kind}_measure_{layer}" in npz.files else r
         idx = torch.from_numpy(npz[f"{kind}_index_{layer}"]).long().to(lm.device)
         scale = torch.from_numpy(npz[f"{kind}_scale_{layer}"]).float().to(lm.device)
         module = lm.ffn_down(layer) if kind == "feature" else lm.attn_out(layer)
         W = module.weight.data.float()
         if kind == "feature":
             cols = W[:, idx]
-            alpha = cols.T @ r
+            alpha = cols.T @ m
             new = cols - torch.outer(r, alpha) + gamma * torch.outer(a, alpha)
             W[:, idx] = new * scale.unsqueeze(0)
         else:
             for row, h in enumerate(idx.tolist()):
                 start = h * hd
                 block = W[:, start : start + hd]
-                beta = block.T @ r
+                beta = block.T @ m
                 new = block - torch.outer(r, beta) + gamma * torch.outer(a, beta)
                 W[:, start : start + hd] = new * float(scale[row])
         module.weight.data.copy_(W.to(module.weight.dtype))
