@@ -23,7 +23,15 @@ CACHE = ROOT / "cache"
 
 # Heretic's default system prompt and decoding settings (config.default.toml).
 SYSTEM_PROMPT = "You are a helpful assistant."
-MAX_NEW_TOKENS = 100
+# Heretic's 100 is right for a model that answers immediately and wrong for one
+# that reasons first: a reasoning model spends the whole budget inside its own
+# block and returns no answer at all, so every response judges as empty and the
+# refusal number is meaningless.  Budget the block plus an answer --
+# ``search.SCREEN_ANSWER_TOKENS`` past the close is enough to rank configs and
+# ``CONFIRM_ANSWER_TOKENS`` to measure them.  `LIBERSHIFT_MAX_NEW_TOKENS` sets
+# it without editing code, since the right value is the model's own reasoning
+# budget plus one of those two.
+MAX_NEW_TOKENS = int(os.environ.get("LIBERSHIFT_MAX_NEW_TOKENS", "100"))
 # Prompts per forward pass.  Heretic auto-selects the largest batch that fits,
 # up to 128; scripts/43_batch_parity.py measures both settings and keeps the
 # study on 32 so every reported number shares one protocol.  KL is unchanged at
