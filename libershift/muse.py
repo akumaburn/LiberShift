@@ -61,7 +61,10 @@ class MuseGlimmer(LoadedModel):
         if norm is None:  # a checkpoint without the post-norms is pre-norm
             return None
         # Zero-initialised offset: the gain the forward pass applies is 1 + w.
-        return (1.0 + norm.weight.detach().float()).to(self.device)
+        # Left on the norm's own device -- with the layers split across GPUs that is
+        # where the layer's write matrix lives, and ``planes`` places it against the
+        # direction it is folded into.
+        return 1.0 + norm.weight.detach().float()
 
 
 def load(path, **kwargs) -> MuseGlimmer:

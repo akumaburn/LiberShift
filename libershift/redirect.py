@@ -242,11 +242,12 @@ class HybridEdit:
 
         changed = 0.0
         for layer in layers:
-            rp = r[layer + 1].float().to(self.lm.device)
-            ap = a[layer + 1].float().to(self.lm.device)
+            # Placed per module, not on lm.device: see apply_redirect.
+            rp0, ap0 = r[layer + 1].float(), a[layer + 1].float()
             gl = gamma if gamma_by_layer is None else gamma_by_layer.get(layer, gamma)
             if layer in rem_feat or layer in red_feat:
                 module = self.lm.ffn_down(layer)
+                rp, ap = rp0.to(module.weight.device), ap0.to(module.weight.device)
                 self._keep("feature", layer, module)
                 W = module.weight.data.float()
                 for indices, gain in ((rem_feat.get(layer, []), 0.0),
@@ -265,6 +266,7 @@ class HybridEdit:
                 module.weight.data.copy_(W.to(module.weight.dtype))
             if layer in rem_head or layer in red_head:
                 module = self.lm.attn_out(layer)
+                rp, ap = rp0.to(module.weight.device), ap0.to(module.weight.device)
                 self._keep("head", layer, module)
                 W = module.weight.data.float()
                 hd = self.lm.head_dim
@@ -343,11 +345,14 @@ def apply_redirect(lm: LoadedModel, sel: Selection | list, r: Tensor, a: Tensor,
 
     changed = 0.0
     for layer, layer_atoms in sorted(by_layer.items()):
-        rp = r[layer + 1].float().to(lm.device)
-        ap = a[layer + 1].float().to(lm.device)
+        # Not ``lm.device``: with the layers split over several GPUs the weight being
+        # edited is not necessarily on the first one, and the plane has to meet it
+        # there.  Each kind is placed against its own module below.
+        rp0, ap0 = r[layer + 1].float(), a[layer + 1].float()
         feats = [x for x in layer_atoms if x.kind == "feature"]
         if feats:
             module = lm.ffn_down(layer)
+            rp, ap = rp0.to(module.weight.device), ap0.to(module.weight.device)
             snapshot.keep("feature", layer, module)
             W = module.weight.data.float()
             idx = torch.tensor([x.index for x in feats], device=W.device)
@@ -375,6 +380,7 @@ def apply_redirect(lm: LoadedModel, sel: Selection | list, r: Tensor, a: Tensor,
         heads = [x for x in layer_atoms if x.kind == "head"]
         if heads:
             module = lm.attn_out(layer)
+            rp, ap = rp0.to(module.weight.device), ap0.to(module.weight.device)
             snapshot.keep("head", layer, module)
             W = module.weight.data.float()
             hd = lm.head_dim

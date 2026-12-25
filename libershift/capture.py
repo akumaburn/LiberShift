@@ -93,7 +93,12 @@ class Tracer:
         residual = [last(hidden[l]) for l in range(n)]
         attn = [last(self._buf[("attn", l)]) for l in range(n)]
         ffn = [last(self._buf[("ffn", l)]) for l in range(n)]
-        residual.append(residual[-1] + attn[-1] + ffn[-1])
+        # The final plane is reconstructed from the last block's own output, which is
+        # the one place a capture crosses layers.  With the layers split over several
+        # GPUs those three tensors need not share a device, so align them: the adds
+        # above and below this line are all within one layer and do not.
+        dev = residual[-1].device
+        residual.append(residual[-1] + attn[-1].to(dev) + ffn[-1].to(dev))
         cap = LayerCapture(
             residual=residual,
             attn=attn,
