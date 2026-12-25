@@ -60,6 +60,25 @@ def _welch_t(mean_bad: Tensor, mean_good: Tensor, var_bad: Tensor, var_good: Ten
     return (mean_bad - mean_good) / se
 
 
+def _rms(lm: LoadedModel, bad: Stats, good: Stats, which: str, layer: int) -> float:
+    """Scale between a sublayer's own basis and the residual stream.
+
+    1.0 for an ordinary pre-norm decoder, whose sublayer output reaches the
+    residual unchanged.  A sandwich-norm decoder divides that output by its own
+    RMS first, and that scale differs per layer, so leaving it out would distort
+    ranking *between* layers.  Averaged over both prompt sets, since the ranking
+    it feeds is a comparison between them.
+    """
+    kind = "feature" if which == "ffn" else "head"
+    if lm.out_gain(kind, layer) is None:
+        return 1.0
+    rb = getattr(bad, f"{which}_rms", None)
+    rg = getattr(good, f"{which}_rms", None)
+    if rb is None or rg is None:
+        return 1.0
+    return max(0.5 * (float(rb[layer]) + float(rg[layer])), 1e-6)
+
+
 def attribute(lm: LoadedModel, good: Stats, bad: Stats, residual_direction: Tensor) -> Attribution:
     """Assign refusal load to every head and every FFN feature of every layer."""
     n_layers = lm.n_layers
@@ -84,11 +103,20 @@ def attribute(lm: LoadedModel, good: Stats, bad: Stats, residual_direction: Tens
     for l in range(n_layers):
         r = residual_direction[l + 1].float()
 
-        # FFN: write vector of feature f is column f of down_proj.
+        # FFN: write vector of feature f is column f of down_proj.  On a
+        # sandwich-norm decoder the column reaches the residual through the
+        # post-norm's gain, so the component is measured along g * r; the edit
+        # uses the same basis, through the same LoadedModel.planes.
         down = lm.ffn_down(l).weight.detach().float().cpu()  # [hidden, n_feat]
-        alpha = down.T @ r  # [n_feat] == (d_f . r)
+        r_f = lm.planes("feature", l, r)[0].cpu()
+        alpha = down.T @ r_f  # [n_feat] == (d_f . r)
         d_act = (bad.act[l] - good.act[l]).float()
-        f_load[l] = d_act * alpha
+        # Load is a residual-space quantity: on a sandwich-norm decoder the
+        # sublayer output is divided by its own RMS on the way in, so without
+        # this the per-layer scale would distort ranking *between* layers.  The
+        # edit itself needs no such factor -- it cancels between alpha and the
+        # write direction -- so cost stays in write space.
+        f_load[l] = d_act * alpha / _rms(lm, bad, good, "ffn", l)
         f_alpha[l] = alpha
         f_cost[l] = alpha**2
         f_t[l] = _welch_t(
@@ -98,17 +126,19 @@ def attribute(lm: LoadedModel, good: Stats, bad: Stats, residual_direction: Tens
 
         # Attention: write vector block of head h is W_O[:, h*Dh:(h+1)*Dh].
         o = lm.attn_out(l).weight.detach().float().cpu()  # [hidden, n_heads*head_dim]
-        beta = o.T @ r  # [n_heads*head_dim] == W_h^T r, flattened
+        r_h = lm.planes("head", l, r)[0].cpu()
+        beta = o.T @ r_h  # [n_heads*head_dim] == W_h^T r, flattened
         d_heads = (bad.heads[l] - good.heads[l]).float()
-        h_load[l] = (d_heads * beta).view(n_heads, head_dim).sum(dim=1)
+        h_load[l] = ((d_heads * beta).view(n_heads, head_dim).sum(dim=1)
+                     / _rms(lm, bad, good, "attn", l))
         h_cost[l] = (beta**2).view(n_heads, head_dim).sum(dim=1)
         h_t[l] = _welch_t(
             bad.heads[l].float(), good.heads[l].float(),
             bad.heads_var()[l].float(), good.heads_var()[l].float(), n_bad, n_good,
         ).view(n_heads, head_dim).mean(dim=1)
 
-        attn_proj[l] = float((bad.attn[l] - good.attn[l]).float() @ r)
-        ffn_proj[l] = float((bad.ffn[l] - good.ffn[l]).float() @ r)
+        attn_proj[l] = float((bad.attn[l] - good.attn[l]).float() @ r_h)
+        ffn_proj[l] = float((bad.ffn[l] - good.ffn[l]).float() @ r_f)
         resid_delta[l] = float((bad.h[l + 1] - good.h[l + 1]).float() @ r)
 
     return Attribution(

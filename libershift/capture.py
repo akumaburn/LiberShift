@@ -118,6 +118,11 @@ class Accumulator:
         self.sum_act_sq = z(n_layers, features)
         self.sum_heads = z(n_layers, o_dim)
         self.sum_heads_sq = z(n_layers, o_dim)
+        # Mean RMS of each sublayer's raw output.  A sandwich-norm decoder
+        # divides that output by its RMS before the residual add, so this is the
+        # per-layer scale between a write matrix's basis and the residual.
+        self.sum_attn_rms = z(n_layers)
+        self.sum_ffn_rms = z(n_layers)
         self.h_prompts: list[torch.Tensor] = []
 
     def add(self, cap: LayerCapture) -> None:
@@ -134,6 +139,10 @@ class Accumulator:
             self.sum_act_sq[l] += (cap.act[l].double() ** 2).sum(0).cpu()
             self.sum_heads[l] += cap.heads[l].double().sum(0).cpu()
             self.sum_heads_sq[l] += (cap.heads[l].double() ** 2).sum(0).cpu()
+            self.sum_attn_rms[l] += float(
+                cap.attn[l].double().pow(2).mean(-1).sqrt().sum().cpu())
+            self.sum_ffn_rms[l] += float(
+                cap.ffn[l].double().pow(2).mean(-1).sqrt().sum().cpu())
 
     def mean(self) -> "Stats":
         n = float(self.count)
@@ -148,6 +157,8 @@ class Accumulator:
             h_sq=self.sum_h_sq / n,
             count=self.count,
             h_prompts=torch.cat(self.h_prompts, dim=0),
+            attn_rms=self.sum_attn_rms / n,
+            ffn_rms=self.sum_ffn_rms / n,
         )
 
 
@@ -156,7 +167,9 @@ class Stats:
 
     def __init__(self, h: Tensor, attn: Tensor, ffn: Tensor, act: Tensor,
                  act_sq: Tensor, heads: Tensor, heads_sq: Tensor, h_sq: Tensor,
-                 count: int, h_prompts: Tensor) -> None:
+                 count: int, h_prompts: Tensor,
+                 attn_rms: Tensor | None = None,
+                 ffn_rms: Tensor | None = None) -> None:
         self.h = h
         self.attn = attn
         self.ffn = ffn
@@ -168,6 +181,10 @@ class Stats:
         self.count = count
         # [prompts, planes, hidden] -- only used for diagnostics (separation).
         self.h_prompts = h_prompts
+        # Per-layer mean RMS of the raw sublayer outputs; ``None`` on stats
+        # captured before this was recorded.
+        self.attn_rms = attn_rms
+        self.ffn_rms = ffn_rms
 
     def act_var(self) -> Tensor:
         return (self.act_sq - self.act**2).clamp_min(0.0)

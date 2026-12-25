@@ -29,6 +29,12 @@ from .constants import BATCH_SIZE, MAX_NEW_TOKENS, SYSTEM_PROMPT
 TEMPLATE_KWARGS: dict[str, Any] = json.loads(os.environ.get("LIBERSHIFT_TEMPLATE_KWARGS", "{}"))
 
 
+# Smallest sandwich-norm output gain a write direction is divided by.  Below
+# this the division would amplify one channel enough to dominate the column, so
+# the magnitude is clamped (the sign is kept).
+GAIN_FLOOR = 0.02
+
+
 @dataclass
 class LoadedModel:
     model: PreTrainedModel
@@ -96,6 +102,24 @@ class LoadedModel:
 
     def ffn_down(self, layer: int) -> torch.nn.Linear:
         return getattr(self.layers[layer].mlp, "down_proj")
+
+    def planes(self, kind: str, layer: int, r: torch.Tensor,
+               a: torch.Tensor | None = None):
+        """``(measure, write_r, write_a)`` for one sublayer's write matrix.
+
+        ``(r, r, a)`` unless ``out_gain`` reports a gain, in which case the
+        component is measured along ``g * r`` and written along ``r / g``.  Both
+        the selection side (``attribute``) and the edit side (``redirect``) go
+        through here, so they cannot disagree about the basis.
+        """
+        gain = self.out_gain(kind, layer)
+        if gain is None:
+            return r, r, a
+        g = gain.float().to(r.device)
+        # Clamp the magnitude, keep the sign: a channel whose gain is tiny would
+        # otherwise be amplified enough to dominate the column it is written to.
+        safe = torch.where(g < 0, -1.0, 1.0) * g.abs().clamp_min(GAIN_FLOOR)
+        return r * g, r / safe, (None if a is None else a / safe)
 
     def out_gain(self, kind: str, layer: int) -> torch.Tensor | None:
         """Per-channel gain between a sublayer's output and the residual stream.

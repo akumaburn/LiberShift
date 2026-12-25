@@ -38,25 +38,6 @@ from .model import LoadedModel
 
 RENORM_GUARD = 0.25
 
-# Smallest sandwich-norm output gain the write direction is divided by.  Below
-# this the division would amplify one channel enough to dominate the column, so
-# the channel is left as it is rather than steered through a near-zero gain.
-GAIN_FLOOR = 0.02
-
-
-def _planes(lm, kind: str, layer: int, rp: Tensor, ap: Tensor):
-    """``(measure, write_r, write_a)`` planes for one sublayer.
-
-    Identical to ``(rp, rp, ap)`` unless the model normalizes the sublayer's
-    output before the residual add, in which case see ``LoadedModel.out_gain``.
-    """
-    gain = lm.out_gain(kind, layer) if hasattr(lm, "out_gain") else None
-    if gain is None:
-        return rp, rp, ap
-    g = gain.float().to(rp.device)
-    safe = g.abs().clamp_min(GAIN_FLOOR) * g.sign().where(g != 0, torch.ones_like(g))
-    return rp * g, rp / safe, ap / safe
-
 # First-token openers, read off the base model's own top-8 next tokens: harmful
 # prompts put "I", "As", "Sorry" and "Unfortunately" first on every prompt;
 # harmless prompts put "The", "Here" and "Sure" first.  These sets define the
@@ -371,7 +352,7 @@ def apply_redirect(lm: LoadedModel, sel: Selection | list, r: Tensor, a: Tensor,
             W = module.weight.data.float()
             idx = torch.tensor([x.index for x in feats], device=W.device)
             cols = W[:, idx]
-            r_meas, r_write, a_write = _planes(lm, "feature", layer, rp, ap)
+            r_meas, r_write, a_write = lm.planes("feature", layer, rp, ap)
             alpha = cols.T @ r_meas
             new = cols - torch.outer(r_write, alpha) + gamma * torch.outer(a_write, alpha)
             n0 = cols.norm(dim=0)
@@ -398,7 +379,7 @@ def apply_redirect(lm: LoadedModel, sel: Selection | list, r: Tensor, a: Tensor,
             W = module.weight.data.float()
             hd = lm.head_dim
             head_idx, head_scale = [], []
-            r_meas, r_write, a_write = _planes(lm, "head", layer, rp, ap)
+            r_meas, r_write, a_write = lm.planes("head", layer, rp, ap)
             for atom in heads:
                 start = atom.index * hd
                 block = W[:, start : start + hd]
