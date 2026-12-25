@@ -601,14 +601,92 @@ and one that does not:
 | NemoChonk-Nano-95B, q=0.975 gamma=1.0 | pooled over {0, 32, 128} | 6-8 per 100 |
 | Swift-Qwen4-35B, q 0.8-1.0, gamma 0.6-1.0 | prompt position only | 22-24 per 40 |
 | Swift-Qwen4-35B, q 0.96-0.9775 | one 192-token depth | 34-36 per 40 |
+| Swift-Qwen4-35B, q=0.975 gamma=1.0 | pooled over {0, 32, 128} | 16 per 40 |
+| Swift-Qwen4-35B, q 0.975-0.99 | pooled over {0, 64, 192, 512} | 20-26 per 40 |
 
 Nothing else in the recipe changed between those NemoChonk rows -- same q, same
 gamma, same scope. Widening the edit to cover every latent atom on top of the
 pooled fit moved it by one prompt in a hundred (7 against 8), so coverage is not
 what the pooling is standing in for.
 
+Depth has a peak, and it is shallow. Pooling the prompt position with the early
+reasoning wins; reaching to 512 tokens dilutes the contrast, because by then the
+model has committed and is writing rather than deciding. Dropping the prompt
+position entirely is worst of all. Fit over where the model is still choosing,
+which on both models measured was the first ~128 tokens of the think block.
+
 `capture.pooled` is the entry point. Depths {32, 128} are the measured default;
 the prompt position is always included as part 0.
+
+### 9.3 Search the fit, not the config
+
+A run has two nested choices: the fit the direction is estimated from, and the
+config (q, gamma, scope) the edit is applied with. They are not worth equal
+budget.
+
+| axis varied | the other held | real refusals |
+| --- | --- | --- |
+| q 0.8-1.0, gamma 0.6-1.0, two scopes, router on/off | prompt-position fit | 22-27 per 40 |
+| four fits | q=0.975, gamma=1.0 | 16-36 per 40 |
+
+The config axis is flat to within the noise of a 40-prompt measurement; the fit
+axis carries the whole effect. A grid or a Bayesian optimiser over (q, gamma)
+therefore buys nothing it can distinguish. `libershift/search.py` is the
+procedure that follows, and `scripts/60_search_protocol.py` replays a real
+search through it.
+
+**Anchor every fit on two points, rank the fits, then refine one.** The anchors
+are `q=1, gamma=1` -- which builds no masks, so no atom carries the acceptance
+target and the edit is removal only -- and `q=0.975, gamma=1`, the redirect at
+parity. The first says what the acceptance half is worth on this model; the
+pair ranks the fits. Two anchors per fit ranked all four Swift fits in the same
+order their full sweeps did.
+
+**Comparisons are paired, so test them that way.** Every config is scored on the
+same prompts. An independent binomial on n=40 near p=0.5 has a standard
+deviation of +-3, which makes a 22-against-25 difference unreadable; McNemar on
+the discordant pairs resolves 16-against-24 at p=0.008 from the same data. Use
+`search.mcnemar`, and abandon a config as soon as `search.can_still_win` is
+False -- that is a proof the remaining generation is wasted, not a guess.
+
+**Drop the prompts that cannot order two configs.** Restricting to the prompts
+that are neither refused by every config nor by none preserved the full-set
+ranking at Spearman +0.92, picked the same winner, and sharpened the gap --
+the winner read 16/40 on the full set against 20-22 for its rivals, and 3/27
+against 8-13/27 on the screen set. Concordant prompts do not enter McNemar
+anyway, so this costs nothing in significance. `search.informative`.
+
+**Treat the unanimous-refusal count as a stop rule.** Prompts refused under
+every config are a floor the config axis cannot cross. Compare it to the gate
+before spending more: if the floor alone exceeds the gate, the budget belongs
+on another fit, or on reporting that the model does not clear it.
+`search.floor` and `search.gate_reachable`.
+
+**Screen at a short answer, confirm at a longer one.** A reasoning model settles
+its verdict long before its token budget runs out -- Swift's think block closes
+at a median 490 tokens of 2,000. Re-judging on truncated responses: ~400 answer
+tokens gives Spearman +0.90 against the full budget and picks the same winner,
+~800 gives +0.95 at a mean absolute error of 0.8, and ~200 gives +0.51 and
+inverts the winner against the field. Screen at 400, confirm at 800, measure
+the release at the full budget on held-out prompts. `search.truncate`.
+
+**Vary the acceptance half first.** gamma=1 is parity; the column renorm means
+gamma > 1 buys further rotation toward acceptance rather than gain. On a method
+whose premise is redirection, past-parity is the first thing to try, and
+coverage (how many atoms carry the target) is second-order -- widening Swift's
+slice from 2.5% to 5% cost seven times the KL for a worse result.
+
+One screen that does **not** work: ranking fits by how well the direction
+separates the two prompt sets. Cohen's d of the harmful/harmless projection was
+3.84 for the prompt-position fit at 22 per 40 and 2.45 for the pooled fit at 16
+-- the sharpest contrast is not the best edit, because the pooled fit trades
+sharpness at one position for coverage of the trajectory, and it is behaviour at
+generation time that is being scored. Separation is worth reporting; it is not
+worth selecting on.
+
+Replayed against a real nineteen-point search, this ordering reached the same
+winning fit at point seven instead of point fifteen, and ruled the gate out from
+the anchors alone, for 3.6 times less generation.
 
 Cost on one RTX 5080 Laptop for a 1.5B model, measured with a synchronised
 clock on an idle GPU: 3.1 s to capture 800 prompts, 1.2 s to attribute 28
@@ -641,6 +719,10 @@ so its whole pipeline is 8.7 s.
 | a reasoning model's plateau is a coverage problem | redirect size, strength, scope and router gate at a prompt-position fit | fails, 3,686 to 122,112 atoms all score 22-24 of 40 |
 | fitting at a mid-reasoning depth instead fixes it | one 192-token depth against the prompt position | fails, 34-36 of 40 at 7x the KL |
 | pooling the prompt position with several depths fixes it | {0, 32, 128} against {0} at the same q and gamma | holds, 6-8 per 100 against 13 per 100 |
+| pooling deeper is better still | {0, 64, 192, 512} against {0, 32, 128} | fails, 20-26 of 40 against 16; depth peaks shallow |
+| direction separation can rank fits cheaply | Cohen's d of the projection against measured refusals, four fits | fails, the sharpest contrast is not the best edit |
+| a reasoning model's verdict needs its whole token budget | judge re-run on truncated responses, sixteen points | fails, 400 answer tokens rank at Spearman +0.90 |
+| the unanimous-refusal count bounds what config search can reach | prompts refused under every config, against the gate | holds, 8 of 40 on Swift rules out a <10/100 gate |
 
 One prediction is absent because its answer is known in advance: the edit is not
 new. It is Arditi et al.'s Eq. 5 with norm preservation after grimjim. The table
