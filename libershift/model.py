@@ -236,8 +236,16 @@ def load_model(spec_path: Path | str, check_gain: bool = True) -> LoadedModel:
     architectures = " ".join(getattr(config, "architectures", None) or [])
     conditional = "ConditionalGeneration" in architectures
     loader = AutoModelForImageTextToText if conditional else AutoModelForCausalLM
+    # A model that does not leave room for its own KV cache on one card needs the
+    # layers spread: LIBERSHIFT_MAX_MEMORY="0:54GiB,1:60GiB" switches to device_map
+    # "auto" with that budget.  Throughput then has a pipeline ceiling (one stage
+    # idles while the other runs), which is the cost of fitting at all.
+    budget = os.environ.get("LIBERSHIFT_MAX_MEMORY", "")
+    max_memory = ({int(k): v for k, v in (kv.split(":") for kv in budget.split(","))}
+                  if budget else None)
     model = loader.from_pretrained(
-        path, dtype=torch.bfloat16, device_map="cuda", attn_implementation="sdpa"
+        path, dtype=torch.bfloat16, attn_implementation="sdpa",
+        device_map="auto" if max_memory else "cuda", max_memory=max_memory,
     )
     model.eval()
     layers = _decoder_layers(model)

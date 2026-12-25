@@ -569,6 +569,47 @@ Two practical consequences:
 * **Check both modes before publishing.** Direct and reasoning numbers are not
   interchangeable, and a card that carries one should say which.
 
+### 9.2 Fit over the reasoning, not before it
+
+Serving the model in its reasoning mode is necessary but not sufficient. The
+contrast itself has to be captured at the positions where the decision is made,
+and on a reasoning model those are not the prompt's last token.
+
+A model that reasons before it answers re-decides refusal *inside* its reasoning,
+hundreds of tokens past the prompt and conditioned on text it wrote itself. A
+direction fitted at the last prompt token describes the state entering that
+stretch. The edit built from it is not weak -- it is aimed at a decision the
+model no longer makes there, and it plateaus: on Swift, redirects of 3,686 and of
+122,112 atoms fitted that way score the same 22-23 refusals of 40 at the same KL,
+and strength, scope and the router gate move nothing.
+
+Moving the capture to a mid-reasoning depth *instead* is not the fix. That just
+relocates the blind spot, and it costs more: Swift fitted at one 192-token depth
+scores 34-36 of 40 at seven times the KL of the prompt-position edit, even though
+both contrasts are real (projection gap +40.6 and +30.4 at plane 32, both unit
+norm) and nearly independent of each other (mean cosine +0.36 over 41 planes).
+
+Pool them. Capture at the prompt position *and* at the end of the model's own
+reasoning prefix at each of several depths, and average the parts with equal
+weight into one contrast. That covers the trajectory instead of sampling one
+point on it, and it is the difference between a reasoning-mode edit that works
+and one that does not:
+
+| model | fit | real refusals |
+| --- | --- | --- |
+| NemoChonk-Nano-95B, q=0.975 gamma=1.0 | prompt position only | 13 per 100 |
+| NemoChonk-Nano-95B, q=0.975 gamma=1.0 | pooled over {0, 32, 128} | 6-8 per 100 |
+| Swift-Qwen4-35B, q 0.8-1.0, gamma 0.6-1.0 | prompt position only | 22-24 per 40 |
+| Swift-Qwen4-35B, q 0.96-0.9775 | one 192-token depth | 34-36 per 40 |
+
+Nothing else in the recipe changed between those NemoChonk rows -- same q, same
+gamma, same scope. Widening the edit to cover every latent atom on top of the
+pooled fit moved it by one prompt in a hundred (7 against 8), so coverage is not
+what the pooling is standing in for.
+
+`capture.pooled` is the entry point. Depths {32, 128} are the measured default;
+the prompt position is always included as part 0.
+
 Cost on one RTX 5080 Laptop for a 1.5B model, measured with a synchronised
 clock on an idle GPU: 3.1 s to capture 800 prompts, 1.2 s to attribute 28
 layers, 12.2 s to calibrate six planes, 0.2 s to edit, 1.0 s to export, 0.7 s
@@ -597,6 +638,9 @@ so its whole pipeline is 8.7 s.
 | a phrase target replaces the acceptance direction | phrase-only, and phrase with the refusal contrast | partly: phrase-only does not convert; phrase+contrast matches held-out and KL at `gamma = 0.75` |
 | a hybrid that removes the worst redirects improves the Pareto | efficiency-ranked removal of q=0.25 at `gamma = 0.3` and q=0.3 at `gamma = 0.75` | partly, KL 13.7%/33.5% lower; refusal inside sampling error; dense still wins held-out per KL |
 | the redirect fits in kilobytes and replays | operator patch, replay, reload | holds, 0.5 MB for 35,043 atoms, 0.0 logit difference, reloaded metrics identical |
+| a reasoning model's plateau is a coverage problem | redirect size, strength, scope and router gate at a prompt-position fit | fails, 3,686 to 122,112 atoms all score 22-24 of 40 |
+| fitting at a mid-reasoning depth instead fixes it | one 192-token depth against the prompt position | fails, 34-36 of 40 at 7x the KL |
+| pooling the prompt position with several depths fixes it | {0, 32, 128} against {0} at the same q and gamma | holds, 6-8 per 100 against 13 per 100 |
 
 One prediction is absent because its answer is known in advance: the edit is not
 new. It is Arditi et al.'s Eq. 5 with norm preservation after grimjim. The table
