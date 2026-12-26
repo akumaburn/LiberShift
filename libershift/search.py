@@ -221,6 +221,13 @@ class Search:
         toward acceptance rather than gain.  Every Swift point before this
         protocol ran gamma <= 1, so past-parity was simply never tried -- on a
         method whose premise is redirection, that is the first thing to vary.
+
+        Measured on Swift (pooled fit, paired on 40 prompts): gamma 1.5 and 2.0
+        score 17-19 against parity's 16, McNemar p 0.45 to 1.00 -- nominally
+        worse, none distinguishable.  Parity is the end of the axis, not its
+        midpoint, which is what the renorm predicts.  The rung is kept because
+        it is two cheap points that settle the question for a new model, not
+        because it is expected to win; rank it below the fit comparison.
         """
         return [{"q": q, "gamma": g} for g in (1.0, 1.5, 2.0)]
 

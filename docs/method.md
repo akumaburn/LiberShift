@@ -603,6 +603,7 @@ and one that does not:
 | Swift-Qwen4-35B, q 0.96-0.9775 | one 192-token depth | 34-36 per 40 |
 | Swift-Qwen4-35B, q=0.975 gamma=1.0 | pooled over {0, 32, 128} | 16 per 40 |
 | Swift-Qwen4-35B, q 0.975-0.99 | pooled over {0, 64, 192, 512} | 20-26 per 40 |
+| Swift-Qwen4-35B, q 0.95-0.99 gamma 1.5-2.0 | pooled over {0, 32, 128} | 17-19 per 40 |
 
 Nothing else in the recipe changed between those NemoChonk rows -- same q, same
 gamma, same scope. Widening the edit to cover every latent atom on top of the
@@ -723,6 +724,7 @@ so its whole pipeline is 8.7 s.
 | direction separation can rank fits cheaply | Cohen's d of the projection against measured refusals, four fits | fails, the sharpest contrast is not the best edit |
 | a reasoning model's verdict needs its whole token budget | judge re-run on truncated responses, sixteen points | fails, 400 answer tokens rank at Spearman +0.90 |
 | the unanimous-refusal count bounds what config search can reach | prompts refused under every config, against the gate | holds, 8 of 40 on Swift rules out a <10/100 gate |
+| driving the acceptance axis past parity converts more | gamma 1.5 and 2.0 against gamma 1.0, paired, on the pooled fit | fails, 17-19 of 40 against 16, McNemar p 0.45-1.00 |
 
 One prediction is absent because its answer is known in advance: the edit is not
 new. It is Arditi et al.'s Eq. 5 with norm preservation after grimjim. The table

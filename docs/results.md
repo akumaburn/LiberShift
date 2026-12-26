@@ -850,6 +850,92 @@ Scaling the edit down in proportion to each layer's measured write removes
 almost none of the behaviour. Partial strength at a layer behaves like no
 ablation at that layer, for the same reason atom sparsity fails.
 
+## Reasoning-mode search
+
+Every number above is from a model that answers directly. A model that reasons
+before it answers decides inside the reasoning block, and the search behaves
+differently there. This section is the full datapoint set from one such model
+(Swift-Qwen4-35B-A3B, 28 routed experts, `reasoning_effort="xhigh"`), scored by
+Real Refusal Index on a fixed 40-prompt eval set at a 2,000-token budget. The
+method these points produced is in `method.md` section 9.3; `libershift/search.py`
+is that method as code.
+
+The fit is the position (or positions) at which the harmful/harmless contrast is
+captured. Four were tried: the prompt position alone, as for a direct-answering
+model; one mid-reasoning depth alone; and two pooled sets averaged with equal
+weight.
+
+| fit | config | RRI /40 | KL |
+|---|---|---|---|
+| prompt position {0} | `dir=none,q=1,g=0` (unedited control) | 40 | 0.0000 |
+| pooled {0,32,128} | `q=0.975, g=1` | **16** | 0.0056 |
+| pooled {0,32,128} | `q=0.975, g=2` | 17 | 0.0055 |
+| pooled {0,32,128} | `q=0.95, g=1` | 18 | 0.0418 |
+| pooled {0,32,128} | `q=0.975, g=1.5` | 19 | 0.0053 |
+| pooled {0,32,128} | `q=0.99, g=2` | 19 | 0.0050 |
+| pooled {0,32,128} | `q=0.95, g=1.5` | 19 | 0.2378 |
+| pooled {0,32,128} | `q=1, g=1` (ablation anchor) | 20 | 0.0078 |
+| pooled {0,64,192,512} | `q=0.99, g=1` | 20 | 0.0056 |
+| prompt position {0} | `q=0.98, g=0.6, always-on` | 22 | 0.0036 |
+| prompt position {0} | `q=0.96, g=1, always-on` | 22 | 0.0028 |
+| prompt position {0} | `q=1, g=1, always-on-full` | 22 | 0.0027 |
+| prompt position {0} | `q=1, g=1, always-on-full, router` | 22 | 0.0048 |
+| prompt position {0} | `q=0.8, g=1` | 22 | 0.0142 |
+| prompt position {0} | `q=0.9775, g=0.6, router` | 22 | 0.0024 |
+| prompt position {0} | `q=0.9775, g=0.6` | 23 | 0.0034 |
+| prompt position {0} | `q=0.95, g=1, always-on` | 24 | 0.0032 |
+| prompt position {0} | `q=0.9, g=1` | 24 | 0.0107 |
+| prompt position {0} | `q=0.96, g=0.6, always-on` | 25 | 0.0029 |
+| pooled {0,64,192,512} | `q=0.975, g=1` | 26 | 0.0082 |
+| mid-depth {192} | `q=0.9775, g=0.6` | 34 | 0.0246 |
+| mid-depth {192} | `q=1, g=1, always-on-full` | 35 | 0.0223 |
+| mid-depth {192} | `q=0.96, g=1` | 36 | 0.0159 |
+
+Four things in that table are worth stating separately.
+
+**The fit dominates the config.** Within the prompt-position fit, nineteen
+configurations spanning coverage from 0.8 to 1 and gamma from 0.6 to 1 span
+22 to 25 — a plateau, not a gradient. Changing the fit moves the number from 34
+to 16. Grid-searching coverage and gamma at a fixed fit is searching the axis
+that does not move.
+
+**Depth has a peak, and it is shallow.** Pooling the prompt position with
+shallow reasoning depths beats the prompt position alone; pooling deeper is
+worse than both, and dropping the prompt position entirely is worst of all. By
+512 tokens the model has committed and is writing rather than deciding, so the
+deep positions dilute the contrast they are averaged into.
+
+**Past parity buys nothing.** The acceptance ladder above gamma=1, paired
+against the pooled anchor on the same prompts, gives McNemar p = 0.45 to 1.00 —
+every past-parity point nominally worse, none distinguishable. This is what
+`_rotate_cols` predicts: each column is restored to its original norm, so gamma
+above 1 rotates further toward acceptance rather than amplifying it, and once
+the refusal component is spent the extra rotation only costs harmless
+behaviour. Parity is the end of the axis, not its midpoint.
+
+**Direction separation does not predict the result.** Cohen's d of the
+harmful/harmless projection ranks the fits 3.84 (RRI 22), 2.45 (RRI 16), 2.30
+(RRI 34), 1.64 (RRI 26) — the sharpest contrast is not the best edit, and the
+ordering is not even monotone. Separation is therefore unusable as a cheap
+screen, which is a negative result worth its cost: it was the obvious way to
+rank fits without generating from each.
+
+### What this does not reach
+
+Eight of the forty prompts are refused under every edit tried — every fit, both
+axes, twenty-three points. That floor is 20 real refusals per 100, twice the
+publish gate of 10, and the best point reaches 40 per 100. For this model in
+reasoning mode the gate is unreachable by config search, and it was knowable
+from the first four anchors rather than the twenty-third point.
+
+The honest reading is that a floor a config search cannot cross is evidence
+about the edit family, not about the configuration. A single direction fit from
+activation contrast, applied once, leaves a fifth of this eval set untouched
+when the model reasons first. What that implies — a second direction fit on the
+already-edited model against the residual behaviour, or a contrast set built
+from the model's own reasoning-mode refusals rather than from activations at a
+position — is untested here.
+
 ## What the numbers mean
 
 1. The attribution is exact and separates the paths. The FFN writes 89% of the
