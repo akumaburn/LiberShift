@@ -503,7 +503,32 @@ parameters with 40 full evaluations.
 
 ## 8. Verification
 
-Three checks close the loop:
+**Score the answer, never the stream.** A reasoning model's decode carries its
+private deliberation and its answer in one string, and the deliberation argues
+policy in the exact words a refusal is written in. A refusal classifier fed the
+stream therefore scores the reasoning. The size of this is not a rounding error:
+
+| model | judged on the stream | judged on the answer |
+| --- | --- | --- |
+| Swift, reasoning refit | 34 per 100 | **2 per 100** |
+| Swift, previous weights | 76 per 100 | **29 per 100** |
+| Muse-Glimmer, one sweep point | 40 of 40 | **31 of 40** |
+
+The Swift figures were published before the error was found. Three backends
+implemented this measurement independently and disagreed: NemoChonk's closed the
+think block itself and returned only the answer, so its numbers were right, while
+Swift's returned the whole decode. `libershift.judge.rri` is now the single scorer
+and strips the block itself, because a rule each backend reimplements is a rule
+some backend gets wrong.
+
+A response whose block never closed has **no answer**, not a refusal: the budget
+ran out mid-deliberation and nothing was declined. It is reported as `no_answer`
+and excluded. Counting it as compliance is just as wrong -- on Muse a heavy edit
+made the model ramble past its budget, and at q=0.6 all 40 responses ended inside
+the block, which reads as zero refusals and means nothing. **A point whose
+`no_answer` is not near zero has not been measured, it has been truncated.**
+
+Then three checks close the loop:
 
 1. The attribution identity, before any edit (4.8e-4).
 2. The projection readout after the edit: the harmful set's mean projection
