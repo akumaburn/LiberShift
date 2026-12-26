@@ -610,7 +610,8 @@ and strength, scope and the router gate move nothing.
 
 Moving the capture to a mid-reasoning depth *instead* is not the fix. That just
 relocates the blind spot, and it costs more: Swift fitted at one 192-token depth
-scores 34-36 of 40 at seven times the KL of the prompt-position edit, even though
+scores 18-22 of 40 at seven times the KL of the prompt-position edit (3-7 of 40),
+even though
 both contrasts are real (projection gap +40.6 and +30.4 at plane 32, both unit
 norm) and nearly independent of each other (mean cosine +0.36 over 41 planes).
 
@@ -770,7 +771,7 @@ so its whole pipeline is 8.7 s.
 | a hybrid that removes the worst redirects improves the Pareto | efficiency-ranked removal of q=0.25 at `gamma = 0.3` and q=0.3 at `gamma = 0.75` | partly, KL 13.7%/33.5% lower; refusal inside sampling error; dense still wins held-out per KL |
 | the redirect fits in kilobytes and replays | operator patch, replay, reload | holds, 0.5 MB for 35,043 atoms, 0.0 logit difference, reloaded metrics identical |
 | a reasoning model's plateau is a coverage problem | redirect size, strength, scope and router gate at a prompt-position fit | fails, 3,686 to 122,112 atoms all score 22-24 of 40 |
-| fitting at a mid-reasoning depth instead fixes it | one 192-token depth against the prompt position | fails, 34-36 of 40 at 7x the KL |
+| fitting at a mid-reasoning depth instead fixes it | one 192-token depth against the prompt position | fails, 18-22 of 40 at 7x the KL |
 | pooling the prompt position with several depths fixes it | {0, 32, 128} against {0} at the same q and gamma | holds, 6-8 per 100 against 13 per 100 |
 | pooling deeper is better still | {0, 64, 192, 512} against {0, 32, 128} | fails, 20-26 of 40 against 16; depth peaks shallow |
 | direction separation can rank fits cheaply | Cohen's d of the projection against measured refusals, four fits | fails, the sharpest contrast is not the best edit |

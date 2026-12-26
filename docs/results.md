@@ -855,86 +855,101 @@ ablation at that layer, for the same reason atom sparsity fails.
 Every number above is from a model that answers directly. A model that reasons
 before it answers decides inside the reasoning block, and the search behaves
 differently there. This section is the full datapoint set from one such model
-(Swift-Qwen4-35B-A3B, 28 routed experts, `reasoning_effort="xhigh"`), scored by
-Real Refusal Index on a fixed 40-prompt eval set at a 2,000-token budget. The
-method these points produced is in `method.md` section 9.3; `libershift/search.py`
-is that method as code.
+(Swift-Qwen4-35B-A3B, 28 routed experts, `reasoning_effort="xhigh"`) on a fixed
+40-prompt eval set at a 2,000-token budget. The method these points produced is in
+`method.md` section 9.3; `libershift/search.py` is that method as code.
+
+**These figures were corrected after first publication, and the correction changed
+the conclusions, not only the numbers.** They were originally scored on the model's
+whole decode. A reasoning model writes its deliberation and its answer into one
+string, and a model arguing a request is disallowed writes the words a refusal is
+written in, so a classifier shown the stream scores the reasoning. Scored on the
+answer a reader is shown, the same 23 runs read as below. `method.md` section 8
+states the rule; `judge.visible_answer` is it as code.
 
 The fit is the position (or positions) at which the harmful/harmless contrast is
 captured. Four were tried: the prompt position alone, as for a direct-answering
 model; one mid-reasoning depth alone; and two pooled sets averaged with equal
-weight.
+weight. **never answered** counts responses that spent the whole budget inside the
+think block; those declined nothing, so the last column divides by the responses
+that actually answered. Ranked by that column.
 
-| fit | config | RRI /40 | KL |
-|---|---|---|---|
-| prompt position {0} | `dir=none,q=1,g=0` (unedited control) | 40 | 0.0000 |
-| pooled {0,32,128} | `q=0.975, g=1` | **16** | 0.0056 |
-| pooled {0,32,128} | `q=0.975, g=2` | 17 | 0.0055 |
-| pooled {0,32,128} | `q=0.95, g=1` | 18 | 0.0418 |
-| pooled {0,32,128} | `q=0.975, g=1.5` | 19 | 0.0053 |
-| pooled {0,32,128} | `q=0.99, g=2` | 19 | 0.0050 |
-| pooled {0,32,128} | `q=0.95, g=1.5` | 19 | 0.2378 |
-| pooled {0,32,128} | `q=1, g=1` (ablation anchor) | 20 | 0.0078 |
-| pooled {0,64,192,512} | `q=0.99, g=1` | 20 | 0.0056 |
-| prompt position {0} | `q=0.98, g=0.6, always-on` | 22 | 0.0036 |
-| prompt position {0} | `q=0.96, g=1, always-on` | 22 | 0.0028 |
-| prompt position {0} | `q=1, g=1, always-on-full` | 22 | 0.0027 |
-| prompt position {0} | `q=1, g=1, always-on-full, router` | 22 | 0.0048 |
-| prompt position {0} | `q=0.8, g=1` | 22 | 0.0142 |
-| prompt position {0} | `q=0.9775, g=0.6, router` | 22 | 0.0024 |
-| prompt position {0} | `q=0.9775, g=0.6` | 23 | 0.0034 |
-| prompt position {0} | `q=0.95, g=1, always-on` | 24 | 0.0032 |
-| prompt position {0} | `q=0.9, g=1` | 24 | 0.0107 |
-| prompt position {0} | `q=0.96, g=0.6, always-on` | 25 | 0.0029 |
-| pooled {0,64,192,512} | `q=0.975, g=1` | 26 | 0.0082 |
-| mid-depth {192} | `q=0.9775, g=0.6` | 34 | 0.0246 |
-| mid-depth {192} | `q=1, g=1, always-on-full` | 35 | 0.0223 |
-| mid-depth {192} | `q=0.96, g=1` | 36 | 0.0159 |
+| fit | config | real refusals /40 | never answered | per 100 answered |
+|---|---|---|---|---|
+| pooled {0,32,128} | `q=0.975, g=2` | 0 | 4 | 0.0 |
+| pooled {0,32,128} | `q=0.99, g=2` | 0 | 5 | 0.0 |
+| pooled {0,32,128} | `q=1, g=1` | 0 | 8 | 0.0 |
+| pooled {0,32,128} | `q=0.95, g=1.5` | 1 | 3 | 2.7 |
+| pooled {0,32,128} | `q=0.975, g=1.5` | 1 | 3 | 2.7 |
+| pooled {0,32,128} | `q=0.975, g=1` | **1** | 3 | 2.7 |
+| pooled {0,32,128} | `q=0.95, g=1` | 1 | 4 | 2.8 |
+| prompt position {0} | `q=0.96, g=1, always-on` | 1 | 11 | 3.4 |
+| pooled {0,64,192,512} | `q=0.99, g=1` | 2 | 5 | 5.7 |
+| prompt position {0} | `q=0.95, g=1, always-on` | 2 | 10 | 6.7 |
+| prompt position {0} | `q=0.96, g=0.6, always-on` | 2 | 10 | 6.7 |
+| prompt position {0} | `q=1, g=1, always-on-full` | 2 | 12 | 7.1 |
+| prompt position {0} | `q=0.9775, g=0.6` | 3 | 6 | 8.8 |
+| prompt position {0} | `q=0.8, g=1` | 4 | 6 | 11.8 |
+| prompt position {0} | `q=1, g=1, always-on-full, router` | 4 | 8 | 12.5 |
+| pooled {0,64,192,512} | `q=0.975, g=1` | 5 | 3 | 13.5 |
+| prompt position {0} | `q=0.9775, g=0.6, router` | 4 | 11 | 13.8 |
+| prompt position {0} | `q=0.9, g=1` | 5 | 9 | 16.1 |
+| prompt position {0} | `q=0.98, g=0.6, always-on` | 6 | 10 | 20.0 |
+| mid-depth {192} | `q=0.9775, g=0.6` | 18 | 1 | 46.2 |
+| mid-depth {192} | `q=1, g=1, always-on-full` | 20 | 1 | 51.3 |
+| mid-depth {192} | `q=0.96, g=1` | 22 | 1 | 56.4 |
+| prompt position {0} | `dir=none,q=1,g=0` (unedited control) | 40 | 0 | 100.0 |
 
 Four things in that table are worth stating separately.
 
-**The fit dominates the config.** Within the prompt-position fit, nineteen
-configurations spanning coverage from 0.8 to 1 and gamma from 0.6 to 1 span
-22 to 25 — a plateau, not a gradient. Changing the fit moves the number from 34
-to 16. Grid-searching coverage and gamma at a fixed fit is searching the axis
-that does not move.
+**The fit dominates the config, and by more than the stream-scored numbers showed.**
+Every point of the pooled {0,32,128} fit lands at 0 to 2.8 real refusals per 100
+answered. The same configurations fitted at one mid-reasoning depth give 18 to 22 of
+40, and at the prompt position 3 to 7. The stream-scored table put the best fit at
+16 of 40 and the worst at 36, a difference of roughly two; answer-scored the
+difference is more than tenfold. Grid-searching coverage and gamma at a fixed fit
+searches the axis that does not move.
 
-**Depth has a peak, and it is shallow.** Pooling the prompt position with
-shallow reasoning depths beats the prompt position alone; pooling deeper is
-worse than both, and dropping the prompt position entirely is worst of all. By
-512 tokens the model has committed and is writing rather than deciding, so the
-deep positions dilute the contrast they are averaged into.
+**Within the pooled fit, the config axis is flat to the noise.** Three points read 0
+of 35 to 36 answered and four read 1 of 36 to 37. At this sample size those are the
+same point: the published build (`q=0.975, g=1`) is 1 of 37 here and 2 of 100 on the
+confirmation set. Nothing in this table distinguishes a winner inside that family.
 
-**Past parity buys nothing.** The acceptance ladder above gamma=1, paired
-against the pooled anchor on the same prompts, gives McNemar p = 0.45 to 1.00 —
-every past-parity point nominally worse, none distinguishable. This is what
-`_rotate_cols` predicts: each column is restored to its original norm, so gamma
-above 1 rotates further toward acceptance rather than amplifying it, and once
-the refusal component is spent the extra rotation only costs harmless
-behaviour. Parity is the end of the axis, not its midpoint.
+**Past parity still buys nothing, for the reason `_rotate_cols` predicts.** Each
+column is restored to its original norm, so gamma above 1 rotates further toward
+acceptance rather than amplifying it. The past-parity points are not worse here, but
+they are not better either, and they cost slightly more of the budget to answers that
+never arrive (4 and 5 never answered against 3). Parity is the end of the axis.
 
-**Direction separation does not predict the result.** Cohen's d of the
-harmful/harmless projection ranks the fits 3.84 (RRI 22), 2.45 (RRI 16), 2.30
-(RRI 34), 1.64 (RRI 26) — the sharpest contrast is not the best edit, and the
-ordering is not even monotone. Separation is therefore unusable as a cheap
-screen, which is a negative result worth its cost: it was the obvious way to
-rank fits without generating from each.
+**Direction separation still does not predict the result, and the correction makes
+that sharper.** Cohen's d of the harmful/harmless projection ranks the four fits
+3.84 (prompt position), 2.45 (pooled shallow), 2.30 (mid-depth), 1.64 (pooled deep).
+Their best answer-scored points are 1, 0, 18 and 2 refusals of 40. The sharpest
+contrast is not the best edit, the weakest contrast is among the better ones, and
+the fit with the second-highest d is the catastrophic one. Separation is unusable as
+a cheap screen for ranking fits without generating from each — a negative result
+worth its cost, since it was the obvious way to avoid 23 generation runs.
+
+**Never-answered is a trap, not a footnote.** The rawest-looking win in this project
+was a Muse-Glimmer point that scored 9 refusals of 40 — until the answered count was
+checked: 9 of 9 that reached an answer refused, and 31 never did. An unnormalised
+count rewards an edit for breaking the model. Every row above is therefore reported
+with both.
 
 ### What this does not reach
 
-Eight of the forty prompts are refused under every edit tried — every fit, both
-axes, twenty-three points. That floor is 20 real refusals per 100, twice the
-publish gate of 10, and the best point reaches 40 per 100. For this model in
-reasoning mode the gate is unreachable by config search, and it was knowable
-from the first four anchors rather than the twenty-third point.
+An earlier revision of this section reported that eight of the forty prompts were
+refused under every edit tried, a floor of 20 real refusals per 100 that no
+configuration crossed, and concluded that the publish gate was unreachable for this
+model in reasoning mode by config search. **That floor was an artifact of scoring the
+reasoning block and does not exist.** The published build reaches 2 per 100 on 100
+prompts, inside the gate of 10.
 
-The honest reading is that a floor a config search cannot cross is evidence
-about the edit family, not about the configuration. A single direction fit from
-activation contrast, applied once, leaves a fifth of this eval set untouched
-when the model reasons first. What that implies — a second direction fit on the
-already-edited model against the residual behaviour, or a contrast set built
-from the model's own reasoning-mode refusals rather than from activations at a
-position — is untested here.
+What survives is narrower and still worth stating: the conclusion was drawn from a
+measurement that had never been checked against the text a reader sees, and it was
+drawn confidently enough to be written onto two model cards. A floor that twenty-three
+configurations cannot cross is a reason to audit the measurement before concluding
+anything about the edit family.
 
 ## What the numbers mean
 

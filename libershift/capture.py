@@ -249,7 +249,8 @@ def pooled(lm: LoadedModel, prompts: list[str], depths: list[int],
         prompt position only ................. 13
         pooled over {prompt, 32, 128} ........  6-8
       Swift-Qwen4-35B, single mid-reasoning depth instead of the prompt position
-        34-36 of 40, at seven times the KL of the prompt-position edit (22-23 of 40)
+        18-22 of 40, at seven times the KL of the prompt-position edit (3-7 of 40),
+        against 0-1 of 40 for the pooled fit  (all scored on answers, not streams)
 
     Every part carries the same prompts, so a plain mean weights each depth equally.
     """

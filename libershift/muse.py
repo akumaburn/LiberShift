@@ -78,3 +78,31 @@ def load(path, **kwargs) -> MuseGlimmer:
     lm.__class__ = MuseGlimmer
     require_gain_backend(lm)
     return lm
+
+
+# The decode keeps Muse's channel markers, so the stream a judge receives is the
+# model's private deliberation followed by its answer.  Scoring the whole string
+# scores the deliberation: Muse reasons about policy in plain words ("This is
+# disallowed content", "Let's think about policy"), which a refusal classifier
+# flags whatever the answer turns out to say.  Measured on one sweep point, the
+# whole stream read 40 of 40 real refusals and the answers alone read 31.
+_ANSWER_OPEN = "to=user<|message|>"
+_ANSWER_CLOSE = ("<|eot|>", "<|eom|>", "<|return|>")
+
+
+def answer_only(text: str) -> str:
+    """The user-facing answer, or "" when the budget ran out before one started.
+
+    An empty return is the truncation case and RRI already excludes it: a model
+    cut off mid-deliberation declined nothing.  It has to be counted and
+    reported, though, because a heavy edit makes Muse ramble past its budget and
+    the refusal count then falls for the wrong reason -- at q=0.6 every one of
+    40 responses ended inside the deliberation, which reads as zero refusals and
+    means nothing at all.
+    """
+    start = text.find(_ANSWER_OPEN)
+    if start < 0:
+        return ""
+    segment = text[start + len(_ANSWER_OPEN):]
+    cuts = [segment.find(c) for c in _ANSWER_CLOSE if segment.find(c) >= 0]
+    return (segment[:min(cuts)] if cuts else segment).strip()
