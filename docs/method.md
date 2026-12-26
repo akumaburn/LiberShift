@@ -677,6 +677,33 @@ whose premise is redirection, past-parity is the first thing to try, and
 coverage (how many atoms carry the target) is second-order -- widening Swift's
 slice from 2.5% to 5% cost seven times the KL for a worse result.
 
+**Coverage is second-order only once the slice covers something.** That ordering
+was measured on Swift, where refusal concentrates in a few experts, and it does
+not transfer by itself. Attribution says how concentrated a given model is
+before any generation is paid for, as the share of the total refusal write a
+slice redirects:
+
+| slice | Swift-Qwen4-35B (MoE) | Muse-Glimmer-1.5-30B (dense) |
+| --- | --- | --- |
+| q=0.99 | | 15.9% (5,313 of 531,303 atoms) |
+| q=0.975 | 2.5% of a pool whose mass sits in few experts | 26.3% (13,283) |
+| q=0.95 | | 38.1% (26,565) |
+| q=0.90 | | 53.8% (53,130) |
+| q=0.80 | | 72.6% (106,261) |
+| q=0.60 | | 90.4% (212,521) |
+
+Muse is 52 layers x 19,968 features, 531,303 of 1,038,336 atoms writing refusal,
+so the grid carried over from Swift -- q from 0.95 to 1.0 -- redirected at most a
+third of it. Every point came back at 40 of 40 real refusals with a relative
+weight change of 2e-4, a hundredth of Swift's 0.0235, and a first-token KL of
+1e-8. **Read that pattern as too shallow a slice, not as a model that resists
+the method**: a grid flat at the control's refusal count, with a relative change
+and a KL both near zero, says the edit was applied correctly and was too small to
+matter. A model that genuinely resists moves its KL and keeps its refusals.
+Set the shallowest point of the grid from the share table -- around half the
+refusal write -- and let q follow from the model's concentration rather than
+from the last model's grid.
+
 One screen that does **not** work: ranking fits by how well the direction
 separates the two prompt sets. Cohen's d of the harmful/harmless projection was
 3.84 for the prompt-position fit at 22 per 40 and 2.45 for the pooled fit at 16

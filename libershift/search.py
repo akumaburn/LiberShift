@@ -154,6 +154,59 @@ def can_still_win(incumbent: list[bool], challenger_so_far: list[bool],
     return best <= bound
 
 
+def slice_share(load, qs=(0.99, 0.975, 0.95, 0.90, 0.80, 0.70, 0.60, 0.50)):
+    """Share of the total refusal write each slice depth redirects.
+
+    ``load`` is an attribution's per-atom refusal write (``feature_load``); only
+    atoms writing refusal at all are candidates.  Returns ``{q: (atoms, share)}``.
+
+    This is the cheap thing to look at before choosing a grid, because how
+    concentrated refusal is varies by architecture far more than the grid does.
+    An MoE puts its refusal write in a few experts and a 2.5% slice is wide;
+    Muse-Glimmer, dense at 52 x 19,968, needs q=0.90 to reach half of it, and a
+    grid of 0.95 to 1.0 carried over from an MoE redirected at most a third and
+    moved nothing measurable.  See ``docs/method.md`` 9.3.
+    """
+    import torch
+
+    pos = load.float().flatten()
+    pos = pos[pos > 0]
+    if not pos.numel():
+        return {}
+    ranked, _ = pos.sort(descending=True)
+    cumulative = ranked.cumsum(0) / ranked.sum()
+    out = {}
+    for q in qs:
+        k = min(max(int(round((1.0 - q) * pos.numel())), 1), pos.numel())
+        out[q] = (k, float(cumulative[k - 1]))
+    return out
+
+
+def depth_for_share(load, share=0.5):
+    """The shallowest q whose slice redirects at least ``share`` of the write.
+
+    The grid's shallowest point: anything above this is measuring the control.
+    """
+    table = slice_share(load, qs=[round(1.0 - i / 100.0, 2) for i in range(1, 51)])
+    for q, (_, got) in table.items():
+        if got >= share:
+            return q
+    return min(table) if table else None
+
+
+def too_shallow(relative_change: float, kl: float, rri: int, control_rri: int) -> bool:
+    """True when a grid's flatness is its depth rather than the model's resistance.
+
+    An edit that is applied correctly and is simply too small leaves three marks
+    at once: the refusal count sits at the control's, the relative weight change
+    is orders below a working edit's (Swift's was 0.0235), and the first-token KL
+    is at numerical zero.  A model that genuinely resists the method moves its KL
+    and keeps its refusals, which is a different thing to report and a different
+    thing to do about it.
+    """
+    return rri >= control_rri and relative_change < 1e-3 and kl < 1e-6
+
+
 @dataclass
 class Point:
     """One evaluated config."""
