@@ -253,9 +253,24 @@ def pooled(lm: LoadedModel, prompts: list[str], depths: list[int],
 
     Every part carries the same prompts, so a plain mean weights each depth equally.
     """
+    # One batch size across every depth is what makes this OOM on a deep fit: a
+    # depth-768 part carries 768 more tokens per row than the prompt-position part,
+    # so the activations are several times larger for the same batch.  Hold the
+    # token count per batch roughly constant instead, measuring the prompts rather
+    # than assuming a length.  Muse died at 850 MiB on {256, 512, 768} with a fixed
+    # batch; the deepest part here runs at about a fifth of the shallowest's batch.
+    if batch_size is None:
+        batch_size = lm.capture_batch_size
+    base = max(1, int(sum(len(lm.tokenizer(p)["input_ids"]) for p in prompts[:32])
+                      / max(1, len(prompts[:32]))))
+    budget = batch_size * base
+
+    def at_depth(k: int) -> int:
+        return max(1, min(batch_size, budget // (base + k)))
+
     parts = [collect(lm, prompts, batch_size)]
     for k in depths:
-        parts.append(collect(lm, prompts, batch_size,
+        parts.append(collect(lm, prompts, at_depth(k),
                              texts=lm.reasoning_prefixes(prompts, k)))
     n = len(parts)
     merged = {f: sum(getattr(p, f) for p in parts) / n
