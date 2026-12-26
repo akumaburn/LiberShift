@@ -73,28 +73,42 @@ def acceptance_gradient(lm: LoadedModel, prompts: list[str], accept_ids: list[in
     score_sum = 0.0
     count = 0
     unused: set[int] = set()
-    for i in range(0, len(prompts), batch_size):
-        enc = lm.encode(prompts[i : i + batch_size])
-        with torch.enable_grad():
-            out = lm.model(**enc, output_hidden_states=True, use_cache=False)
-            logits = out.logits[:, -1, :].float()
-            score = acceptance_score(logits, accept_ids, refuse_ids)
-            # allow_unused: some architectures return a hidden state that no later
-            # computation reads -- Muse-Glimmer does this at one plane -- and the
-            # default raises rather than reporting which.  materialize_grads turns
-            # those into explicit zeros, which is the right value: a plane the score
-            # does not depend on has no acceptance target, so `target` leaves it at
-            # zero and that block gets removal without re-emission.  Planes are
-            # counted and returned so a caller can say so out loud instead of
-            # silently shipping an edit with holes in it.
-            grads = torch.autograd.grad(score.sum(), out.hidden_states,
-                                        allow_unused=True, materialize_grads=True)
-        for plane, grad in enumerate(grads):
-            total[plane] += grad[:, -1, :].float().double().cpu().sum(dim=0)
-            if plane and not bool(grad.any()):
-                unused.add(plane)
-        score_sum += float(score.detach().sum())
-        count += int(score.shape[0])
+    # Tap the decoder layers directly rather than differentiating `out.hidden_states`.
+    # Under `device_map="auto"` the hidden states transformers collects are not all on
+    # the autograd path -- on a 52-layer model split 24/28 across two GPUs, 28 of them
+    # come back unused, which is the split, not the architecture.  A layer's own output,
+    # captured on the device that produced it, always is.  This is what the Qwen4 and
+    # NemoChonk adapters already do; the generic path was the one still guessing.
+    #
+    # It also fixes the last plane.  `hidden_states[-1]` is the final hidden state
+    # *after* the model's output norm, but the target for block l is the residual
+    # block l writes into, which is its pre-norm output.  Every other plane is the
+    # same tensor either way -- scripts/61_acceptance_taps.py pins both halves.
+    outs: dict[int, Tensor] = {}
+    hooks = [layer.register_forward_hook(lambda m, a, o, l=l: outs.__setitem__(
+                 l, o[0] if isinstance(o, tuple) else o))
+             for l, layer in enumerate(lm.layers)]
+    try:
+        for i in range(0, len(prompts), batch_size):
+            enc = lm.encode(prompts[i : i + batch_size])
+            outs.clear()
+            with torch.enable_grad():
+                out = lm.model(**enc, use_cache=False)
+                logits = out.logits[:, -1, :].float()
+                score = acceptance_score(logits, accept_ids, refuse_ids)
+                grads = torch.autograd.grad(score.sum(), [outs[l] for l in range(n)],
+                                            allow_unused=True, materialize_grads=True)
+            # Row l + 1 is the target for block l: a layer's output is the residual
+            # entering the next block, which is the plane the edit writes into.
+            for l, grad in enumerate(grads):
+                total[l + 1] += grad[:, -1, :].float().double().cpu().sum(dim=0)
+                if not bool(grad.any()):
+                    unused.add(l + 1)
+            score_sum += float(score.detach().sum())
+            count += int(score.shape[0])
+    finally:
+        for h in hooks:
+            h.remove()
     if unused:
         print(f"  acceptance gradient: {len(unused)} plane(s) absent from the graph "
               f"{sorted(unused)}; those blocks get removal with no re-emission",
