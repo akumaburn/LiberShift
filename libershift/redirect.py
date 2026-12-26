@@ -72,17 +72,43 @@ def acceptance_gradient(lm: LoadedModel, prompts: list[str], accept_ids: list[in
     total = torch.zeros(n + 1, lm.hidden_size, dtype=torch.float64)
     score_sum = 0.0
     count = 0
+    unused: set[int] = set()
     for i in range(0, len(prompts), batch_size):
         enc = lm.encode(prompts[i : i + batch_size])
         with torch.enable_grad():
             out = lm.model(**enc, output_hidden_states=True, use_cache=False)
             logits = out.logits[:, -1, :].float()
             score = acceptance_score(logits, accept_ids, refuse_ids)
-            grads = torch.autograd.grad(score.sum(), out.hidden_states)
+            # allow_unused: some architectures return a hidden state that no later
+            # computation reads -- Muse-Glimmer does this at one plane -- and the
+            # default raises rather than reporting which.  materialize_grads turns
+            # those into explicit zeros, which is the right value: a plane the score
+            # does not depend on has no acceptance target, so `target` leaves it at
+            # zero and that block gets removal without re-emission.  Planes are
+            # counted and returned so a caller can say so out loud instead of
+            # silently shipping an edit with holes in it.
+            grads = torch.autograd.grad(score.sum(), out.hidden_states,
+                                        allow_unused=True, materialize_grads=True)
         for plane, grad in enumerate(grads):
             total[plane] += grad[:, -1, :].float().double().cpu().sum(dim=0)
+            if plane and not bool(grad.any()):
+                unused.add(plane)
         score_sum += float(score.detach().sum())
         count += int(score.shape[0])
+    if unused:
+        print(f"  acceptance gradient: {len(unused)} plane(s) absent from the graph "
+              f"{sorted(unused)}; those blocks get removal with no re-emission",
+              flush=True)
+        # A few holes are survivable; many are not. With most planes at zero the
+        # target is mostly zero, the redirect reduces to plain ablation, and the
+        # run would still produce a checkpoint and a number -- the worst failure
+        # mode available, because nothing in the output would say the method was
+        # not applied. Stop instead.
+        if len(unused) > max(1, n // 10):
+            raise RuntimeError(
+                f"acceptance gradient: {len(unused)} of {n} planes are absent from the "
+                f"graph, so the redirect target would be mostly zero and the edit would "
+                f"silently degrade to ablation. Planes: {sorted(unused)}")
     return (total / count).float(), score_sum / max(count, 1)
 
 
