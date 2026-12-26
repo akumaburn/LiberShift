@@ -86,7 +86,17 @@ class Tracer:
         enc = self.lm.encode(prompts) if texts is None else self.lm.encode_text(texts)
         self._buf.clear()
         with torch.no_grad():
-            out = self.lm.model(**enc, output_hidden_states=True, use_cache=False)
+            # Only `hidden_states` is read below, so ask for the narrowest logits the
+            # model will give.  Left at the default a forward builds [batch, seq,
+            # vocab] and this method throws it away -- on a 30B model with a softcap
+            # chain that is several allocations of gigabytes each, and it OOMs a card
+            # that fits the capture itself comfortably.  Older signatures lack the
+            # argument; they pay the full cost, as they always did.
+            try:
+                out = self.lm.model(**enc, output_hidden_states=True, use_cache=False,
+                                    logits_to_keep=1)
+            except TypeError:
+                out = self.lm.model(**enc, output_hidden_states=True, use_cache=False)
         hidden = out.hidden_states
         n = self.lm.n_layers
         last = lambda t: t[:, -1, :].float()
