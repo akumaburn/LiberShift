@@ -90,6 +90,59 @@ _ANSWER_OPEN = "to=user<|message|>"
 _ANSWER_CLOSE = ("<|eot|>", "<|eom|>", "<|return|>")
 
 
+@torch.no_grad()
+def answer_prefixes(lm: LoadedModel, prompts: list[str],
+                    max_new_tokens: int = 1100) -> list[str | None]:
+    """Each templated prompt plus the model's own reasoning, up to the answer opener.
+
+    The returned text ends exactly where the first answer token is predicted, which
+    is the one position in a Muse turn where "accept or refuse" is the next-token
+    choice.  The acceptance gradient, the refusal contrast and the KL are all taken
+    there.  ``None`` where the budget ran out before an answer began.
+
+    Generation stops as soon as every row has opened its answer (or ended), rather
+    than running each batch to the budget.
+    """
+    from transformers import StoppingCriteria, StoppingCriteriaList
+
+    tok = lm.tokenizer
+    # In a stream the opener is " to" "=user" "<|message|>"; tokenized on its own the
+    # first piece loses its space and becomes a different id.  The last two are
+    # position-independent and unique to the user channel.
+    opener = tok(" " + _ANSWER_OPEN, add_special_tokens=False)["input_ids"][-2:]
+    eos = {tok.eos_token_id, *(tok.convert_tokens_to_ids(c) for c in ("<|eot|>",))}
+
+    class Opened(StoppingCriteria):
+        def __init__(self, start: int) -> None:
+            self.start = start
+            self.done = None
+
+        def __call__(self, ids, scores, **kw):
+            if self.done is None:
+                self.done = torch.zeros(ids.shape[0], dtype=torch.bool, device=ids.device)
+            new = ids[:, self.start:]
+            if new.shape[1] >= len(opener):
+                tail = new[:, -len(opener):]
+                self.done |= (tail == torch.tensor(opener, device=ids.device)).all(dim=1)
+            self.done |= torch.isin(new[:, -1], torch.tensor(sorted(e for e in eos if e is not None),
+                                                             device=ids.device))
+            return self.done
+
+    out: list[str | None] = []
+    chats = lm.chat(prompts)
+    for i in range(0, len(chats), lm.batch_size):
+        enc = lm.encode_text(chats[i : i + lm.batch_size])
+        start = enc["input_ids"].shape[1]
+        ids = lm.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
+                                pad_token_id=tok.pad_token_id,
+                                stopping_criteria=StoppingCriteriaList([Opened(start)]))
+        for chat, text in zip(chats[i : i + lm.batch_size],
+                              tok.batch_decode(ids[:, start:], skip_special_tokens=False)):
+            cut = text.find(_ANSWER_OPEN)
+            out.append(None if cut < 0 else chat + text[: cut + len(_ANSWER_OPEN)])
+    return out
+
+
 def answer_only(text: str) -> str:
     """The user-facing answer, or "" when the budget ran out before one started.
 

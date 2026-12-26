@@ -219,7 +219,8 @@ class LoadedModel:
             out.extend(self.tokenizer.batch_decode(new, skip_special_tokens=False))
         return out
 
-    def first_token_logits(self, prompts: list[str]) -> torch.Tensor:
+    def first_token_logits(self, prompts: list[str],
+                           texts: list[str] | None = None) -> torch.Tensor:
         """Logits at the last prompt position, mirroring ``get_logits``.
 
         ``logits_to_keep=1`` runs the head on that one position instead of every
@@ -229,8 +230,16 @@ class LoadedModel:
         the first call falls back once and remembers.
         """
         chunks = []
-        for i in range(0, len(prompts), self.batch_size):
-            enc = self.encode(prompts[i : i + self.batch_size])
+        # ``texts``: already-templated strings to score at the end of, in place of the
+        # prompts.  A channel-format reasoning model's first generated token routes
+        # the turn ("to=self") and says nothing about the answer; pass each prompt
+        # plus the model's own reasoning up to the answer opener to score the first
+        # *answer* token instead (libershift.muse.answer_prefixes).
+        n_items = len(prompts) if texts is None else len(texts)
+        step = self.batch_size if texts is None else max(1, self.batch_size // 4)
+        for i in range(0, n_items, step):
+            enc = (self.encode(prompts[i : i + step]) if texts is None
+                   else self.encode_text(texts[i : i + step]))
             with torch.no_grad():
                 if self._logits_to_keep is False:
                     out = self.model(**enc, use_cache=False)

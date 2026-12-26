@@ -162,10 +162,15 @@ def slice_share(load, qs=(0.99, 0.975, 0.95, 0.90, 0.80, 0.70, 0.60, 0.50)):
 
     This is the cheap thing to look at before choosing a grid, because how
     concentrated refusal is varies by architecture far more than the grid does.
-    An MoE puts its refusal write in a few experts and a 2.5% slice is wide;
-    Muse-Glimmer, dense at 52 x 19,968, needs q=0.90 to reach half of it, and a
-    grid of 0.95 to 1.0 carried over from an MoE redirected at most a third and
-    moved nothing measurable.  See ``docs/method.md`` 9.3.
+    This ranks by load, which is *not* how the edit chooses its slice: the family
+    rule ranks by load per harmless write (``redirect.rank_family``).  Read this as
+    how concentrated refusal is, not as what a given ``q`` will redirect.
+
+    An earlier version of this note said Muse-Glimmer, dense at 52 x 19,968, needs
+    q=0.90 to reach half of the write.  That was read off an attribution computed
+    with the harmful and harmless statistics swapped.  Computed the right way round
+    its top 1% of atoms holds 54% and the top 2.5% holds 62% -- as concentrated as
+    an MoE.
     """
     import torch
 

@@ -64,8 +64,9 @@ def refusal_rate(lm: LoadedModel, prompts: list[str], keep_texts: bool = False) 
     return out
 
 
-def logprobs(lm: LoadedModel, prompts: list[str]) -> torch.Tensor:
-    return F.log_softmax(lm.first_token_logits(prompts), dim=-1)
+def logprobs(lm: LoadedModel, prompts: list[str],
+             texts: list[str] | None = None) -> torch.Tensor:
+    return F.log_softmax(lm.first_token_logits(prompts, texts), dim=-1)
 
 
 def kl_vs_baseline(baseline: torch.Tensor, current: torch.Tensor) -> float:

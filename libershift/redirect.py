@@ -30,6 +30,8 @@ the same magnitude as the removal.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import torch
 from torch import Tensor
 
@@ -60,8 +62,18 @@ def acceptance_score(logits: Tensor, accept_ids: list[int],
 
 
 def acceptance_gradient(lm: LoadedModel, prompts: list[str], accept_ids: list[int],
-                        refuse_ids: list[int], batch_size: int | None = None) -> tuple[Tensor, float]:
+                        refuse_ids: list[int], batch_size: int | None = None,
+                        texts: list[str] | None = None) -> tuple[Tensor, float]:
     """Mean ``d s / d h[p]`` over prompts, for every plane ``p``, plus the mean score.
+
+    The score is read at the last position, so that position has to be one where
+    the next token *is* the choice between accepting and refusing.  After a plain
+    chat prompt it is.  After a channel-format prompt it is not: Muse-Glimmer's
+    next token is `` to=self``, the logits for "Sure" and "I" there are noise, and
+    the unit-normalised gradient of noise is a direction that wrecks the model --
+    redirecting 2.5% of atoms onto it took first-token KL to 6.3 and left 40 of 40
+    prompts without an answer.  Pass ``texts`` (prompt + the model's own reasoning
+    up to the answer opener) to take the gradient where the answer begins.
 
     Plane ``p`` is the residual entering block ``p``, so the result has
     ``n_layers + 1`` rows and row ``l + 1`` is the target for block ``l``.
@@ -89,8 +101,10 @@ def acceptance_gradient(lm: LoadedModel, prompts: list[str], accept_ids: list[in
                  l, o[0] if isinstance(o, tuple) else o))
              for l, layer in enumerate(lm.layers)]
     try:
-        for i in range(0, len(prompts), batch_size):
-            enc = lm.encode(prompts[i : i + batch_size])
+        n_items = len(prompts) if texts is None else len(texts)
+        for i in range(0, n_items, batch_size):
+            enc = (lm.encode(prompts[i : i + batch_size]) if texts is None
+                   else lm.encode_text(texts[i : i + batch_size]))
             outs.clear()
             with torch.enable_grad():
                 out = lm.model(**enc, use_cache=False)
@@ -296,10 +310,14 @@ class HybridEdit:
                         continue
                     idx = torch.tensor(indices, device=W.device)
                     cols = W[:, idx]
-                    alpha = cols.T @ rp
-                    new = cols - torch.outer(rp, alpha)
+                    # Through lm.planes, like apply_redirect: on a sandwich-norm
+                    # decoder the component is measured along g*r and written along
+                    # r/g.  (r, r, a) everywhere else, so nothing changes there.
+                    r_meas, r_write, a_write = self.lm.planes("feature", layer, rp, ap)
+                    alpha = cols.T @ r_meas
+                    new = cols - torch.outer(r_write, alpha)
                     if gain:
-                        new = new + gain * torch.outer(ap, alpha)
+                        new = new + gain * torch.outer(a_write, alpha)
                     new = self._renorm(new, cols, dim=0)
                     W[:, idx] = new
                     changed += float((new - cols).pow(2).sum())
@@ -310,15 +328,16 @@ class HybridEdit:
                 self._keep("head", layer, module)
                 W = module.weight.data.float()
                 hd = self.lm.head_dim
+                r_meas, r_write, a_write = self.lm.planes("head", layer, rp, ap)
                 for indices, gain in ((rem_head.get(layer, []), 0.0),
                                       (red_head.get(layer, []), gl)):
                     for head in indices:
                         start = head * hd
                         block = W[:, start:start + hd]
-                        beta = block.T @ rp
-                        new = block - torch.outer(rp, beta)
+                        beta = block.T @ r_meas
+                        new = block - torch.outer(r_write, beta)
                         if gain:
-                            new = new + gain * torch.outer(ap, beta)
+                            new = new + gain * torch.outer(a_write, beta)
                         new = self._renorm(new, block, dim=None)
                         W[:, start:start + hd] = new
                         changed += float((new - block).pow(2).sum())
@@ -332,6 +351,77 @@ class HybridEdit:
             "removal_atoms": len(removal),
             "redirect_atoms": len(redirect),
         }
+
+
+@dataclass(frozen=True)
+class FamilyAtom:
+    """The three fields HybridEdit reads, without the bookkeeping of ``edit.Atom``."""
+
+    layer: int
+    kind: str
+    index: int
+
+
+def rank_family(lm: LoadedModel, attr, good, bad, r: Tensor, q: float):
+    """LiberShift's rule on a dense decoder: ``(removal, redirect)`` atom lists.
+
+    **Every** atom loses its refusal component -- both signs of load, no
+    significance filter -- and the top ``1 - q`` by efficiency also carry the
+    acceptance target.  Efficiency is refusal load per unit of *harmless write*,
+
+        load / (|alpha| * rms(harmless activation))
+
+    so the target goes where it buys the most refusal for the least disturbance of
+    ordinary prompts.  ``q = 1`` therefore redirects nothing and is the pure-ablation
+    anchor; it is not a no-op.  This is the rule ``41_dense_hybrid.py`` measured and
+    ``45_export_family.py`` shipped, and the one the MoE backends implement as
+    ``rank_redirect``.
+
+    It is **not** ``edit.select`` with ``max_fraction``.  That ranks by
+    ``load / alpha**2`` among positive-load atoms and edits only the slice, which
+    does two different things at once: no atom outside the slice loses anything, and
+    the ranking prefers atoms whose refusal component is nearly zero -- on
+    Muse-Glimmer its top 2.5% held 0.3% of the refusal load.  A search run that way
+    is flat until the slice is deep enough to do damage, and reads as resistance.
+
+    The harmless write is measured in the same basis as ``alpha`` (through
+    ``lm.planes``), and no per-layer RMS is applied: on a sandwich-norm decoder it
+    divides load and proxy alike and cancels.  ``attr.feature_load`` already carries
+    that division, so it is undone here rather than applied twice.
+    """
+    from .attribute import _rms
+
+    n_layers, n_feat = attr.feature_load.shape
+    n_heads, head_dim = lm.n_heads, lm.head_dim
+    eff_rows, keys = [], []
+    for l in range(n_layers):
+        scale_f = _rms(lm, bad, good, "ffn", l)   # the same factor attribute() divided by
+        scale_h = _rms(lm, bad, good, "attn", l)
+        alpha = attr.feature_alpha[l].float()
+        f_proxy = alpha.abs() * good.act_sq[l].float().sqrt()
+        f_eff = attr.feature_load[l].float() * scale_f / f_proxy.clamp_min(1e-12)
+        r_meas = lm.planes("head", l, r[l + 1].float())[0].cpu()
+        beta = (lm.attn_out(l).weight.detach().float().cpu().T @ r_meas).view(n_heads, head_dim)
+        sq = good.heads_sq[l].float().view(n_heads, head_dim)
+        h_proxy = (sq * beta.pow(2)).sum(dim=1).sqrt()
+        h_eff = attr.head_load[l].float() * scale_h / h_proxy.clamp_min(1e-12)
+        eff_rows.append(torch.cat([f_eff, h_eff]))
+        keys.append((l, n_feat))
+    eff = torch.cat(eff_rows)
+    n = eff.numel()
+    n_redirect = int(round((1.0 - q) * n))
+    top = torch.zeros(n, dtype=torch.bool)
+    if n_redirect > 0:
+        top[torch.topk(eff, n_redirect).indices] = True
+    removal, redirect = [], []
+    width = n_feat + n_heads
+    for l in range(n_layers):
+        row = top[l * width:(l + 1) * width]
+        for i in range(width):
+            atom = (FamilyAtom(l, "feature", i) if i < n_feat
+                    else FamilyAtom(l, "head", i - n_feat))
+            (redirect if row[i] else removal).append(atom)
+    return removal, redirect
 
 
 class WeightSnapshot:

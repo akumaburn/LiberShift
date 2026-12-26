@@ -52,6 +52,11 @@ class Attribution:
     measured_residual_delta: Tensor
     n_bad: int
     n_good: int
+    # Per-layer scale the loads were divided by (1.0 on a pre-norm decoder).  The
+    # identity check multiplies it back: loads are residual-space, the measured
+    # sublayer projections are write-space.
+    ffn_scale: Tensor | None = None
+    attn_scale: Tensor | None = None
 
 
 def _welch_t(mean_bad: Tensor, mean_good: Tensor, var_bad: Tensor, var_good: Tensor,
@@ -141,6 +146,20 @@ def attribute(lm: LoadedModel, good: Stats, bad: Stats, residual_direction: Tens
         ffn_proj[l] = float((bad.ffn[l] - good.ffn[l]).float() @ r_f)
         resid_delta[l] = float((bad.h[l + 1] - good.h[l + 1]).float() @ r)
 
+    # ``r`` is fitted as mean_bad - mean_good, so harmful prompts sit further along
+    # it than harmless ones on every plane that separates them at all.  A negative
+    # total means the two Stats arrived in the wrong order -- every load then has
+    # the wrong sign and selection picks the atoms that push *against* refusal.
+    # That ran for a whole model's search once (Muse-Glimmer: 52 of 52 planes
+    # negative, zero overlap between the atoms edited and the atoms that should
+    # have been), and nothing downstream can tell: the edit applies, KL moves,
+    # refusals stay.  The signature is (lm, good, bad, r); refuse the other order.
+    if float(resid_delta.sum()) < 0 and int((resid_delta < 0).sum()) > n_layers // 2:
+        raise ValueError(
+            "attribute(): harmful prompts project *below* harmless ones on "
+            f"{int((resid_delta < 0).sum())} of {n_layers} planes. The Stats are "
+            "swapped: the call is attribute(lm, good, bad, direction).")
+
     return Attribution(
         feature_load=f_load,
         feature_alpha=f_alpha,
@@ -155,6 +174,8 @@ def attribute(lm: LoadedModel, good: Stats, bad: Stats, residual_direction: Tens
         measured_residual_delta=resid_delta,
         n_bad=n_bad,
         n_good=n_good,
+        ffn_scale=torch.tensor([_rms(lm, bad, good, "ffn", l) for l in range(n_layers)]),
+        attn_scale=torch.tensor([_rms(lm, bad, good, "attn", l) for l in range(n_layers)]),
     )
 
 
@@ -166,7 +187,14 @@ def check_identity(attr: Attribution, residual_direction: Tensor, good: Stats, b
     every result downstream would be meaningless.
     """
     n_layers = attr.feature_load.shape[0]
-    down_sum = attr.feature_load.sum(dim=1) + attr.head_load.sum(dim=1)
+    # Undo the sandwich-norm scale before comparing.  Without this the check reads
+    # |1/rms - 1| instead of the decomposition error: 27.2 on Muse-Glimmer for an
+    # attribution that is exact to 2e-3.
+    ones = torch.ones(n_layers)
+    fs = getattr(attr, "ffn_scale", None)
+    hs = getattr(attr, "attn_scale", None)
+    down_sum = (attr.feature_load.sum(dim=1) * (ones if fs is None else fs.float())
+                + attr.head_load.sum(dim=1) * (ones if hs is None else hs.float()))
     worst_attn = worst_ffn = 0.0
     for l in range(n_layers):
         r = residual_direction[l + 1].float()
