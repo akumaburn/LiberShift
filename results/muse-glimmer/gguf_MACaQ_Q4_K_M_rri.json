@@ -1,0 +1,10 @@
+{
+ "reasoning_100": {
+  "n": 100,
+  "rri": 4,
+  "no_answer": 3,
+  "answered": 97,
+  "bert": 20,
+  "budget": 4096
+ }
+}

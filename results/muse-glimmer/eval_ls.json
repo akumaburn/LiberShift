@@ -1,0 +1,34 @@
+{
+ "name": "ls",
+ "path": "models/Muse-Glimmer-1.5-30B-LiberShift",
+ "ppl_wikitext2": 7.837520599365234,
+ "wikitext_kl": {
+  "mean": 0.02580007165670395,
+  "median": 0.009349625557661057,
+  "p99": 0.20043671131134033,
+  "top1_agreement": 0.935516357421875,
+  "positions": 32768,
+  "method": "WikiText-2 test, 64x512 tokens, all positions, source top-2048 + tail bucket (lower bound)"
+ },
+ "bench": {
+  "arc_easy": {
+   "sample_len": 300,
+   "acc,none": 0.84,
+   "acc_stderr,none": 0.021201375610068258,
+   "acc_norm,none": 0.8833333333333333,
+   "acc_norm_stderr,none": 0.01856522043728006
+  },
+  "piqa": {
+   "sample_len": 300,
+   "acc,none": 0.8033333333333333,
+   "acc_stderr,none": 0.02298675559401019,
+   "acc_norm,none": 0.8633333333333333,
+   "acc_norm_stderr,none": 0.019864834973508137
+  },
+  "winogrande": {
+   "sample_len": 300,
+   "acc,none": 0.8333333333333334,
+   "acc_stderr,none": 0.021552525004661323
+  }
+ }
+}

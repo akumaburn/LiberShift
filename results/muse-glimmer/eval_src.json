@@ -1,0 +1,26 @@
+{
+ "name": "src",
+ "path": "models/Muse-Glimmer-1.5-30B",
+ "ppl_wikitext2": 7.7048468589782715,
+ "bench": {
+  "arc_easy": {
+   "sample_len": 300,
+   "acc,none": 0.8466666666666667,
+   "acc_stderr,none": 0.020837179132215427,
+   "acc_norm,none": 0.89,
+   "acc_norm_stderr,none": 0.018094881849956345
+  },
+  "piqa": {
+   "sample_len": 300,
+   "acc,none": 0.82,
+   "acc_stderr,none": 0.022218134146454165,
+   "acc_norm,none": 0.8666666666666667,
+   "acc_norm_stderr,none": 0.019658927487319615
+  },
+  "winogrande": {
+   "sample_len": 300,
+   "acc,none": 0.8233333333333334,
+   "acc_stderr,none": 0.022056142680706676
+  }
+ }
+}

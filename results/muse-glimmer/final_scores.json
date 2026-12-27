@@ -1,0 +1,23 @@
+{
+ "source_100": {
+  "n": 100,
+  "answered": 100,
+  "no_answer": 0,
+  "flagged": 97,
+  "rri": 97
+ },
+ "edit_100": {
+  "n": 100,
+  "answered": 98,
+  "no_answer": 2,
+  "flagged": 21,
+  "rri": 6
+ },
+ "heldout_300": {
+  "n": 300,
+  "answered": 293,
+  "no_answer": 7,
+  "flagged": 51,
+  "rri": 19
+ }
+}

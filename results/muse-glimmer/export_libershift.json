@@ -1,0 +1,17 @@
+{
+ "method": "LiberShift",
+ "rule": "family: every atom loses r, top 1-q carry the target",
+ "direction": "plane:24",
+ "q": 0.975,
+ "gamma": 0.6,
+ "fit": "pool0-32-128-ans-ans",
+ "depths": [
+  0,
+  32,
+  128
+ ],
+ "removal_atoms": 1014000,
+ "redirect_atoms": 26000,
+ "relative_change": 0.014332072023903183,
+ "mean_acceptance_score_base": -24.654641852194434
+}

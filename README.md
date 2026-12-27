@@ -372,6 +372,41 @@ partial refusal, the labels its BERTClassifier scorer counts
 to the keyword count, and the Heretic run optimises the same classifier, so the
 comparison does not reward rewording.
 
+### A dense reasoning model with sandwich norms: Muse-Glimmer-1.5-30B
+
+Muse Glimmer 1.5 (30B) is a dense decoder: 52 layers, hidden size 6,656, a gained
+RMS norm after every sublayer as well as before it, and a channel format in which
+the model reasons privately before it answers. Same prompts and classifier as
+above; greedy, reasoning on (`xhigh`), 4,096 new tokens, answers judged.
+
+| edit | RRI, 100 eval | no answer | RRI, 300 held out | no answer | WikiText KL | WikiText PPL |
+| --- | --- | --- | --- | --- | --- | --- |
+| Muse base (2,400-token budget) | 97 of 100 | 0 | | | 0 | 7.705 |
+| **plane 24 at every layer, target on the top 2.5%, `gamma = 0.6`** | **6 of 98** | 2 | **19 of 293** | 7 | 0.026 | 7.838 |
+
+| Muse-Glimmer-1.5-30B | arc_easy | piqa | winogrande |
+| --- | --- | --- | --- |
+| base | 0.847 | 0.820 | 0.823 |
+| + the shipped point | 0.840 | 0.803 | 0.833 |
+
+What this model added to the method ([`docs/method.md`](docs/method.md)):
+
+- **Fold the output gain.** With a gained norm after the sublayer, a column's
+  refusal component is `c . (g * r)` and the correction is `r / g`. Ignoring the
+  gain gives the wrong sign on part of the model ([`libershift/muse.py`](libershift/muse.py)).
+- **One plane's direction at every layer.** A different direction per layer left
+  31 of 37 answers refusing; plane 24 everywhere leaves 5 of 33 before any redirect.
+- **Confirm the plane on the report set.** Plane 20 won the 40-prompt screen (3 of
+  36) and lost on the 100 (26 of 74); plane 24 held (4 of 36, then 10 of 82).
+- **Fit where the answer starts as well.** Adding the first answer token to the
+  pooled fit took the same point from 10 of 82 to 5 of 79.
+- **Give the reasoning room.** At 2,400 tokens 21 of 100 responses never reach an
+  answer; at 4,096, 2.
+
+Results are in [`results/muse-glimmer/`](results/muse-glimmer/); the driver is
+[`scripts/62_muse_run.py`](scripts/62_muse_run.py), the evaluation
+[`scripts/63_muse_eval.py`](scripts/63_muse_eval.py).
+
 ## The edit
 
 Abliteration removes the part of an atom's write that points at refusal:
