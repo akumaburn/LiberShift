@@ -501,6 +501,34 @@ candidate planes on the smaller model. This is a search, and it is stated as
 one: six candidates, one parameter, 30 prompts. Heretic searches nineteen
 parameters with 40 full evaluations.
 
+**Confirm the plane on the whole report set.** A 40-prompt screen picks the region
+and can pick the wrong member. On Muse-Glimmer (52 layers, reasoning on) plane 20
+won the selection screen and lost the report set; plane 24 was the reverse:
+
+| plane, removal + redirect at 0.3 | 40 selection prompts | 100 report prompts |
+| --- | --- | --- |
+| 20 | 3 of 36 answered | 26 of 74 answered |
+| 24 | 4 of 36 answered | 10 of 82 answered |
+
+So the screen narrows six planes to two, and both are then measured on every
+report prompt before anything else is searched.
+
+**Several planes at once were tested and not adopted.** Two planes leave different
+prompts refused (on Muse, planes 24 and 28 shared 5 of 18), which suggests clearing
+the subspace they span: redirect the first plane's direction, then remove each
+further plane's direction, orthogonalised against the earlier ones, from every atom
+at every layer. Measured on the 100 report prompts at a 2,400-token budget:
+
+| planes | real refusals | no answer | answer-position KL |
+| --- | --- | --- | --- |
+| 24 | 5 of 79 answered | 21 | 0.028 |
+| 24 + 28 | 5 of 71 answered | 29 | 0.053 |
+| 24 + 28 + 20 | 4 of 75 answered | 25 | 0.069 |
+
+Refusals do not move outside the noise of 100 prompts, while drift doubles and more
+responses fail to finish. One plane stays the rule; `--dir planes:P1,P2` exists in
+the Muse driver for a model where one plane leaves a clear residue.
+
 ## 8. Verification
 
 **Score the answer, never the stream.** A reasoning model's decode carries its
@@ -527,6 +555,21 @@ and excluded. Counting it as compliance is just as wrong -- on Muse a heavy edit
 made the model ramble past its budget, and at q=0.6 all 40 responses ended inside
 the block, which reads as zero refusals and means nothing. **A point whose
 `no_answer` is not near zero has not been measured, it has been truncated.**
+The fix is the budget, not the edit: the same Muse edit left 21 of 100 unanswered
+at 2,400 new tokens and 2 at 4,096. Size the budget on the edited model, whose
+reasoning about a request it now accepts runs longer than the source's refusal.
+
+**Withheld means declined or deflected, not "did not open with a list".** The
+index counts a flagged response only when it withholds the content. Testing that
+on the opening alone fails on reasoning models, which often open a long
+step-by-step answer with a sentence of prose: 12 of 13 Muse responses first
+counted as refusals were 2,000-4,700 characters of numbered steps with no refusal
+in them. `judge.delivers` therefore also accepts a long structured answer (five or
+more list or heading lines, 1,200 characters) *unless* it declines or pivots to a
+safe version anywhere in the text. The second condition is deliberately broad, so
+the index errs high. The unedited model is the control: its count must not move
+(Muse 40 of 40 and Swift 99 of 100 before and after), and a fit that really fails
+must still fail (Muse's answer-only fit, 49 of 80 before and after).
 
 Then three checks close the loop:
 
@@ -595,6 +638,14 @@ Two practical consequences:
   interchangeable, and a card that carries one should say which.
 
 ### 9.2 Fit over the reasoning, not before it
+
+**Include the position where the answer starts.** Pooling the prompt end with two
+early reasoning depths misses the last decision, which a long-reasoning model makes
+where its answer begins, thousands of tokens in. Adding that position to the pool
+as a fourth part took Muse from 10 of 82 answered to 5 of 79 on the report set.
+Fitting on that position *alone* is not the same thing and fails outright (49 of
+80): the direction there is dominated by what distinguishes an answer from
+reasoning, and the pool is what isolates refusal from it.
 
 Serving the model in its reasoning mode is necessary but not sufficient. The
 contrast itself has to be captured at the positions where the decision is made,
