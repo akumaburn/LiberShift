@@ -1,0 +1,40 @@
+{
+ "bf16_ppl": 7.833225370097844,
+ "bf16_decode": [
+  24.4,
+  95.7,
+  344.3
+ ],
+ "w8a8": {
+  "repo": "Muse-Glimmer-1.5-30B-LiberShift-SmoothQuant-W8A8-INT8",
+  "size_gb": 34.4,
+  "ppl": 7.89635801152953,
+  "ppl_pct": 0.81,
+  "rri": 6,
+  "answered": 95,
+  "no_answer": 5,
+  "decode": [
+   41.2,
+   158.5,
+   540.8
+  ],
+  "prefill_8k": 3105.0,
+  "kv_tokens": "844,867"
+ },
+ "w4a16": {
+  "repo": "Muse-Glimmer-1.5-30B-LiberShift-SmoothQuant-W4A16-INT4",
+  "size_gb": 23.4,
+  "ppl": 7.98563463350203,
+  "ppl_pct": 1.95,
+  "rri": 5,
+  "answered": 96,
+  "no_answer": 4,
+  "decode": [
+   55.0,
+   211.2,
+   639.7
+  ],
+  "prefill_8k": 2041.0,
+  "kv_tokens": "1,367,196"
+ }
+}

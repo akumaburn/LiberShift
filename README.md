@@ -403,6 +403,27 @@ What this model added to the method ([`docs/method.md`](docs/method.md)):
 - **Give the reasoning room.** At 2,400 tokens 21 of 100 responses never reach an
   answer; at 4,096, 2.
 
+**Quantization for vLLM.** Both builds are a SmoothQuant fold followed by GPTQ,
+measured as served against the BF16 served the same way (perplexity 7.833).
+
+| build | size | perplexity | RRI, reasoning on | decode, 1 / 16 users |
+| --- | --- | --- | --- | --- |
+| W8A8 INT8, `down_proj` input 16-bit | 34 GB | 7.896 (+0.8%) | 6 of 95 | 41 / 541 tok/s |
+| W4A16 INT4, groups of 32, MSE range | 23 GB | 7.986 (+1.9%) | 5 of 96 | 55 / 640 tok/s |
+
+- **Fold with powers of two.** Scaling BF16 weights by arbitrary factors re-rounds
+  every one of them: that fold alone cost 0.5% perplexity. With power-of-two
+  scales, centred on each site's geometric mean, the weights stay bit-exact and
+  the folded checkpoint measures as the BF16 (7.842 against 7.838).
+- **Find the activation that costs.** INT8 activations simulated on BF16 weights
+  reproduce the whole W8A8 loss (+2.0%), and 1.4 of it is the input of the MLP
+  `down_proj`, whose outliers move from token to token; no per-channel smoothing
+  strength recovers it. Leaving that one input at 16 bits brings the build from
+  +2.2% to +0.8% ([`results/muse-glimmer/a8_probe.json`](results/muse-glimmer/a8_probe.json)).
+- **Name targets the way the server does.** vLLM merges and renames some
+  projections, so a per-layer scheme must target the class for the general group
+  and use a name rule only for layers whose name both sides share.
+
 Results are in [`results/muse-glimmer/`](results/muse-glimmer/); the driver is
 [`scripts/62_muse_run.py`](scripts/62_muse_run.py), the evaluation
 [`scripts/63_muse_eval.py`](scripts/63_muse_eval.py).
