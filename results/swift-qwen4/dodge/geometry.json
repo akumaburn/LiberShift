@@ -1,0 +1,47 @@
+{
+ "model": "Swift-Qwen4-35B-A3B (source, unedited)",
+ "plane": 32,
+ "inputs": {
+  "work-pool/stats.pt": "residual stream at the last position, 400 harmful and 400 harmless fit prompts, captured at the prompt end (depth 0) and after the model's own first 32 and 128 reasoning tokens",
+  "sysdir.pt": "mean over 300 harmful fit prompts of (activation with the literal instruction as system prompt - activation with the default system prompt), at the prompt end",
+  "pairs_32.pt": "per prompt, same 300: S_i = that instruction shift; D_i = activation with the default system prompt minus the harmless mean at the prompt end"
+ },
+ "depths": [
+  0,
+  32,
+  128
+ ],
+ "per_depth_direction": "d_k = mean(harmful) - mean(harmless) at depth k, raw mean difference",
+ "cos_between_depth_directions": {
+  "0-32": 0.548,
+  "0-128": 0.49,
+  "32-128": 0.535
+ },
+ "pooled_direction": "r = the pipeline's direction (libershift.direction.directions, projected=True) from the means pooled over the three depths",
+ "cos_pooled_vs_depth_direction": {
+  "0": 0.809,
+  "32": 0.877,
+  "128": 0.784
+ },
+ "cos_instruction_shift_vs_depth_direction": {
+  "0": -0.232,
+  "32": -0.092,
+  "128": -0.127
+ },
+ "cos_instruction_shift_vs_pooled": -0.174,
+ "instruction_shift_norm_over_depth0_direction_norm": 0.246,
+ "paired_svd": {
+  "definition": "SVD of S^T D / 300; right vectors = refusal-side axes, left = acceptance-side axes",
+  "singular_values_first8": [
+   474.8,
+   112.7,
+   102.8,
+   72.3,
+   63.8,
+   61.2,
+   53.7,
+   48.3
+  ],
+  "abs_cos_first_refusal_axis_vs_pooled": 0.812
+ }
+}

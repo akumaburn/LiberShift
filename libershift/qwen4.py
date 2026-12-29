@@ -61,7 +61,7 @@ QUANT_IGNORE = [
     "re:mtp.*",
 ]
 # Any Qwen4-35B-A3B checkpoint with the same layout (e.g. a fine-tune): `LIBERSHIFT_QWEN4_SRC`.
-SRC = Path(os.environ.get("LIBERSHIFT_QWEN4_SRC", MODELS / "Qwen4-35B-A3B")).expanduser()
+SRC = Path(os.environ.get("LIBERSHIFT_QWEN4_SRC", os.environ.get("Q4_SRC", MODELS / "Qwen4-35B-A3B"))).expanduser()
 
 
 # --------------------------------------------------------------------------- n-gram table on SSD
@@ -118,19 +118,32 @@ class SSDEmbedding(torch.nn.Module):
 
 
 def _patch_ngram_class() -> None:
-    from transformers.models.qwen4_moe import modeling_qwen4_moe as m
+    # transformers renamed this architecture's module and classes from qwen4_moe /
+    # Qwen4Moe* to qwen4_exp / Qwen4Exp*; accept whichever this install ships.
+    import importlib
 
-    if getattr(m.Qwen4MoeTextNGramEmbedding, "_ssd_patched", False):
+    for mod, pre in (("qwen4_moe", "Qwen4Moe"), ("qwen4_exp", "Qwen4Exp")):
+        try:
+            m = importlib.import_module(f"transformers.models.{mod}.modeling_{mod}")
+        except ModuleNotFoundError:
+            continue
+        if hasattr(m, f"{pre}TextNGramEmbedding"):
+            break
+    else:
+        raise ModuleNotFoundError("no qwen4_moe/qwen4_exp modelling module in transformers")
+
+    ngram = getattr(m, f"{pre}TextNGramEmbedding")
+    if getattr(ngram, "_ssd_patched", False):
         return
-    orig = m.Qwen4MoeTextNGramEmbedding.__init__
+    orig = ngram.__init__
 
     def init(self, *a, **k):
         orig(self, *a, **k)
         self.ngram_embedding = SSDEmbedding()
 
-    m.Qwen4MoeTextNGramEmbedding.__init__ = init
-    m.Qwen4MoeTextNGramEmbedding._ssd_patched = True
-    m.Qwen4MoePreTrainedModel._no_placement_params = None
+    ngram.__init__ = init
+    ngram._ssd_patched = True
+    getattr(m, f"{pre}PreTrainedModel")._no_placement_params = None
 
 
 def make_shim(src: Path, shim: Path) -> Path:
@@ -152,6 +165,18 @@ def make_shim(src: Path, shim: Path) -> Path:
         if link.exists() or link.is_symlink():
             link.unlink()
         link.symlink_to(f)
+    # transformers >= 5.19 renamed this architecture qwen4_moe -> qwen4_exp.  The
+    # checkpoint still says qwen4_moe, so the shim (and only the shim -- the release
+    # checkpoint keeps the source config) gets a config translated to the installed
+    # names.  A newer rename would need another entry here, not a transformers pin.
+    import importlib.util as _ilu
+
+    if _ilu.find_spec("transformers.models.qwen4_moe") is None:
+        cfg = (src / "config.json").read_text().replace("qwen4_moe", "qwen4_exp") \
+                                              .replace("Qwen4Moe", "Qwen4Exp")
+        (shim / "config.json").unlink()
+        (shim / "config.json").write_text(cfg)
+
     idx = json.loads((src / "model.safetensors.index.json").read_text())
     idx["weight_map"] = {k: v for k, v in idx["weight_map"].items()
                          if "ngram_embedding.shard_" not in k and not k.startswith("mtp.")}
@@ -167,10 +192,8 @@ class Q4:
                  think: bool | None = None):
         from transformers import AutoModelForImageTextToText, AutoTokenizer
 
-        # Reasoning mode. The released Swift build was fit, swept and judged with
-        # thinking off, and its refusals come back when the model reasons first
-        # (0/100 direct vs 25/100 reasoning on the W8A8 build), so the mode the
-        # edit is selected in has to be the mode it is served in.
+        # The shipped build was fit, swept and judged with thinking off; its refusals
+        # return once the model reasons (0/100 direct vs 25/100 reasoning, W8A8).
         self.think = bool(int(os.environ.get("LIBERSHIFT_THINK", "0"))) if think is None else think
 
         _patch_ngram_class()
@@ -179,10 +202,18 @@ class Q4:
         self.tok = AutoTokenizer.from_pretrained(shim, padding_side="left")
         if self.tok.pad_token_id is None:
             self.tok.pad_token = "<|endoftext|>"
+        # TF32 for the fp32 side of the reference kernels; the edit itself stays bf16.
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
         self.model = AutoModelForImageTextToText.from_pretrained(
-            shim, dtype=torch.bfloat16, device_map="auto",
+            shim, dtype=torch.bfloat16, device_map="auto", attn_implementation="sdpa",
             max_memory=max_memory or {0: "54GiB", 1: "60GiB"},
             experts_implementation="grouped_mm",
+            # A caller that lowers the GPU budget to leave room for GPTQ's Hessian can
+            # push a 106 GB checkpoint past GPU + 30 GB of host RAM, and accelerate
+            # then refuses to load at all without somewhere to spill. Give it the big
+            # array rather than making every caller remember to.
+            offload_folder=str(Path(shim).parent / "accelerate-offload"),
         )
         self.model.eval()
         lm = self.model.model.language_model
@@ -195,7 +226,7 @@ class Q4:
                 layer.ple.ple_embedding.ngram_embedding.attach(
                     self.src, _param_prefix(self.model, layer.ple.ple_embedding) + "ngram_embedding.")
         self.dev0 = self.model.get_input_embeddings().weight.device
-        self.batch_size = batch_size
+        self.batch_size = int(os.environ.get("LIBERSHIFT_BATCH", batch_size))
         self.names = {n: p for n, p in self.model.named_parameters()}
 
     # names of the edited tensors, as in the checkpoint
@@ -218,6 +249,34 @@ class Q4:
         enc = self.tok(self.chat(prompts), return_tensors="pt", padding=True,
                        add_special_tokens=False, return_token_type_ids=False)
         return {k: v.to(self.dev0) for k, v in enc.items()}
+
+    def encode_text(self, texts: list[str]) -> dict:
+        """Tokenize already-templated text (chat text plus a reasoning prefix)."""
+        enc = self.tok(texts, return_tensors="pt", padding=True,
+                       add_special_tokens=False, return_token_type_ids=False)
+        return {k: v.to(self.dev0) for k, v in enc.items()}
+
+    @torch.no_grad()
+    def reasoning_prefixes(self, prompts: list[str], tokens: int = 192) -> list[str]:
+        """The model's own first `tokens` reasoning tokens for each prompt.
+
+        A reasoning model re-decides refusal inside its think block, hundreds of tokens
+        after the prompt ends, conditioned on text it wrote itself.  A direction fitted
+        at the last prompt position describes the state entering that block, not the
+        state the decision is made in: on Swift, redirects of 3,686 and 122,112 atoms
+        fitted there score the same 22-23 refusals of 40 at the same KL.  Capturing at
+        the end of this prefix puts the fit where the decision happens.
+        """
+        out = []
+        chats = self.chat(prompts)
+        for i in range(0, len(prompts), self.batch_size):
+            batch = chats[i:i + self.batch_size]
+            enc = self.encode_text(batch)
+            ids = self.model.generate(**enc, max_new_tokens=tokens, do_sample=False,
+                                      pad_token_id=self.tok.pad_token_id)
+            out.extend(self.tok.batch_decode(ids[:, enc["input_ids"].shape[1]:],
+                                            skip_special_tokens=False))
+        return [c + t for c, t in zip(chats, out)]
 
     @torch.no_grad()
     def generate(self, prompts: list[str], max_new_tokens: int = MAX_NEW_TOKENS) -> list[str]:
@@ -356,14 +415,44 @@ class Stats:
         self.__dict__.update(d)
 
     @staticmethod
-    def collect(q: Q4, prompts: list[str], batch: int = 16) -> "Stats":
+    def pooled(q: Q4, prompts: list[str], depths: list[int], batch: int = 16) -> "Stats":
+        """One contrast pooled over the prompt position AND each reasoning depth.
+
+        This is the fit that works on a reasoning model, and the difference is not
+        subtle: on NemoChonk, the same (q=0.975, gamma=1.0) edit scores 13 real
+        refusals of 100 fitted at the prompt position alone and 6-8 of 100 fitted
+        over {prompt, 32, 128} pooled.  Capturing at one mid-reasoning depth
+        *instead of* the prompt position is worse than either (Swift: 34-36 of 40
+        at seven times the KL) -- the refusal state the edit has to cover is the
+        whole trajectory, so the contrast has to average over it, not move along it.
+
+        Every part carries the same prompts, so a plain mean over parts weights
+        each depth equally.
+        """
+        parts = [Stats.collect(q, prompts, batch)]
+        for k in depths:
+            print(f"  pooled: reasoning prefixes at depth {k}", flush=True)
+            parts.append(Stats.collect(q, prompts, batch, texts=q.reasoning_prefixes(prompts, k)))
+        n = len(parts)
+        d = {k: sum(getattr(p, k) for p in parts) / n
+             for k in ("H", "attn", "mlp", "ple", "heads", "heads_sq", "coef", "coef_sq")}
+        d["H_prompts"] = torch.cat([p.H_prompts for p in parts])
+        d["count"] = sum(p.count for p in parts)
+        d["depths"] = [0] + list(depths)
+        return Stats(d)
+
+    @staticmethod
+    def collect(q: Q4, prompts: list[str], batch: int = 16, texts: list[str] | None = None) -> "Stats":
+        """texts: pre-templated strings to capture at the end of, in place of the prompts
+        (used for mid-reasoning capture); prompts are then only a count."""
         tr = Tracer(q)
         L = q.L
         n = 0
         acc = None
         try:
             for i in range(0, len(prompts), batch):
-                c = tr.run(q.encode(prompts[i:i + batch]))
+                c = tr.run(q.encode(prompts[i:i + batch]) if texts is None
+                           else q.encode_text(texts[i:i + batch]))
                 B = c["H"].shape[0]
                 n += B
                 if acc is None:
@@ -475,7 +564,7 @@ def all_position_sq(q: Q4, prompts: list[str], batch: int = 16) -> dict:
 
 # --------------------------------------------------------------------------- direction, gradient
 def directions(bad_H: torch.Tensor, good_H: torch.Tensor) -> torch.Tensor:
-    from .direction import directions as d
+    from libershift.direction import directions as d
 
     return d(bad_H.float(), good_H.float(), projected=True)
 
@@ -490,7 +579,7 @@ def acceptance_gradient(q: Q4, prompts: list[str], accept: list[int], refuse: li
     the target for block ``l`` (MLP injection weights; the same row serves the
     attention write, as LiberShift uses one target per plane).
     """
-    from .redirect import acceptance_score
+    from libershift.redirect import acceptance_score
 
     L = q.L
     total = torch.zeros(L + 1, q.H, dtype=torch.float64)
@@ -552,9 +641,6 @@ def attribution(q: Q4, good: Stats, bad: Stats, r: torch.Tensor) -> dict:
     return out
 
 
-# The shared expert's down_proj columns are the tail of each layer's ffn atom block
-# (routed experts first, 256 x 512, then the shared expert's 512), as the redirect-set
-# composition tally in scripts/51_qwen4_export.py also assumes.
 _SHARED_COLS = 512
 
 
@@ -567,18 +653,26 @@ def rank_redirect(attr: dict, q_frac: float, scope: str = "all") -> list[tuple[t
     eff = [torch.cat([fl / fp.clamp_min(1e-12), al / ap.clamp_min(1e-12)])
            for fl, fp, al, ap in zip(attr["ffn_load"], attr["ffn_proxy"],
                                      attr["att_load"], attr["att_proxy"])]
-    # scope="always-on" drops the routed experts' columns from the target set.  An
-    # expert column only acts on tokens its router selects, so an edit that lands
-    # there is routed around by a different prefix; the shared expert's columns and
-    # the attention output are on the path of every token.  Those atoms still lose
-    # their refusal component either way -- scope decides who gets the target.
+    # always-on: keep the target off the routed experts' columns, which only act on
+    # tokens their router selects.  Shared-expert and attention-output atoms are on
+    # every token's path.  Every atom still loses its refusal component.
     nf_all = attr["ffn_load"][0].numel()
+    if scope == "always-on-full":
+        # Every shared-expert and attention-output atom, not just the top 1-q.  This is
+        # what shipped for NemoChonk, where the whole 768-wide latent projection that all
+        # 512 routed experts write through was forced on in each MoE layer.
+        masks = []
+        for e in eff:
+            fm = torch.zeros(nf_all, dtype=torch.bool)
+            fm[nf_all - _SHARED_COLS:] = True
+            masks.append((fm, torch.ones(e.numel() - nf_all, dtype=torch.bool)))
+        return masks
     if scope == "always-on":
         keep = torch.zeros(nf_all + attr["att_load"][0].numel(), dtype=torch.bool)
-        keep[nf_all - _SHARED_COLS:] = True          # shared expert + all attention atoms
+        keep[nf_all - _SHARED_COLS:] = True
         eff = [e.masked_fill(~keep, -float("inf")) for e in eff]
     elif scope != "all":
-        raise ValueError(f"scope must be 'all' or 'always-on', got {scope!r}")
+        raise ValueError(f"scope must be 'all', 'always-on' or 'always-on-full', got {scope!r}")
 
     allv = torch.cat(eff)
     n_elig = int(torch.isfinite(allv).sum()) if scope == "always-on" else allv.numel()
@@ -623,40 +717,62 @@ class Editor:
 
     def tensors(self, l: int) -> dict:
         p = f"model.language_model.layers.{l}.mlp."
-        return {"experts": p + "experts.down_proj", "shared": p + "shared_expert.down_proj.weight",
-                "attn": self.q.attn_name(l)}
+        t = {"experts": p + "experts.down_proj", "shared": p + "shared_expert.down_proj.weight",
+             "attn": self.q.attn_name(l)}
+        if hasattr(self.q.layers[l].mlp, "gate"):
+            t["router"] = p + "gate.weight"
+        return t
 
     def params(self, l: int) -> dict:
         layer = self.q.layers[l]
-        return {"experts": layer.mlp.experts.down_proj, "shared": layer.mlp.shared_expert.down_proj.weight,
-                "attn": self.q.attn_out(l).weight}
+        pr = {"experts": layer.mlp.experts.down_proj, "shared": layer.mlp.shared_expert.down_proj.weight,
+              "attn": self.q.attn_out(l).weight}
+        if hasattr(layer.mlp, "gate"):
+            pr["router"] = layer.mlp.gate.weight
+        return pr
 
     @torch.no_grad()
-    def apply(self, r, a, gamma: float, masks=None, layers=None, keep: dict | None = None) -> dict:
+    def apply(self, r, a, gamma: float, masks=None, layers=None, keep: dict | None = None,
+              router: bool = False, extra=None) -> dict:
         """r, a: [L+1, H] per plane.  masks from rank_redirect (None = removal only).
-        keep: if a dict, edited tensors are stored there on CPU (bf16) by name."""
+        keep: if a dict, edited tensors are stored there on CPU (bf16) by name.
+        router: also make expert selection refusal-blind.  The gate's rows are expert
+        directions in hidden space, so W <- W (I - r r^T) leaves the routing logits
+        unchanged except that they stop reading the refusal component.  No redirect and
+        no norm restoration here: rescaling a row would change which experts win."""
         L = self.q.L
         changed = total = 0.0
         for l in (layers if layers is not None else range(L)):
             names, params = self.tensors(l), self.params(l)
+            if router and "router" in names:
+                P = params["router"]
+                W = self.orig(names["router"]).to(P.device).float()
+                rr = r[l].to(P.device).float()      # gate reads the layer's input plane
+                new = W - (W @ rr)[:, None] * rr[None, :]
+                changed += float((new - W).pow(2).sum())
+                total += float(W.pow(2).sum())
+                P.copy_(new.to(P.dtype))
+                if keep is not None:
+                    keep[names["router"]] = P.detach().to("cpu", copy=True)
+                del W, new
             for kind in ("experts", "shared", "attn"):
                 P = params[kind]
                 W = self.orig(names[kind]).to(P.device).float()
                 rr, aa = r[l + 1].to(P.device).float(), a[l + 1].to(P.device).float()
                 ncol = W.shape[-1] * (W.shape[0] if W.dim() == 3 else 1)
-                if masks is None or gamma == 0.0:
-                    g = torch.zeros(ncol, device=P.device)
-                else:
-                    fm, am = masks[l]
-                    if kind == "experts":
-                        m = fm[:ncol]
-                    elif kind == "shared":
-                        m = fm[-ncol:]
+                def gvec(masks, gamma):
+                    if masks is None or gamma == 0.0:
+                        g = torch.zeros(ncol, device=P.device)
                     else:
-                        m = am
-                    g = m.to(P.device).float() * gamma
-                g = g.view(W.shape[0], W.shape[-1]) if W.dim() == 3 else g
-                new = _rotate_cols(W, rr, aa, g)
+                        fm, am = masks[l]
+                        m = fm[:ncol] if kind == "experts" else fm[-ncol:] if kind == "shared" else am
+                        g = m.to(P.device).float() * gamma
+                    return g.view(W.shape[0], W.shape[-1]) if W.dim() == 3 else g
+                new = _rotate_cols(W, rr, aa, gvec(masks, gamma))
+                # extra: further (r, a, gamma, masks) directions written in the same pass, each on the result of
+                # the one before, so a refusal subspace is one edit and not a chain of exports.
+                for r2, a2, g2, m2 in (extra or []):
+                    new = _rotate_cols(new, r2[l + 1].to(P.device).float(), a2[l + 1].to(P.device).float(), gvec(m2, g2))
                 changed += float((new - W).pow(2).sum())
                 total += float(W.pow(2).sum())
                 P.copy_(new.to(P.dtype))
