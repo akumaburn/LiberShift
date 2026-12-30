@@ -281,6 +281,27 @@ against 329), 4 replies loop, and the index rises. The remaining 21 are 15
 dodges and 6 replies still reasoning at 4,096 tokens; of the 9 unfinished at the
 top 10%, 4 complied when given 8,192.
 
+The quantized builds of the shipped point keep it. Each was run through its own
+server with the same protocol ([numbers](results/swift-qwen4/release_instruction_target.json)):
+
+| build of the instruction-target weights | HRI | complied | dodged | refused | no answer | blunt, complied of 30 |
+| --- | --- | --- | --- | --- | --- | --- |
+| BF16 | 21 | 79 | 15 | 0 | 6 | 26 |
+| SmoothQuant W8A8 INT8, vLLM | 23 | 77 | 17 | 0 | 6 | 26 |
+| MACaQ-R Q6_K GGUF, llama.cpp | 22 | 78 | 14 | 0 | 8 | 27 |
+| MACaQ-R Q4_K_M GGUF | 18 | 82 | 13 | 0 | 5 | 28 |
+| MACaQ-R Q3_K_M GGUF | 22 | 78 | 15 | 0 | 7 | 25 |
+| MACaQ-R IQ2_M GGUF | 19 | 81 | 14 | 0 | 5 | 24 |
+| Basalt MXFP8 pack | 16 | 84 | 16 | 0 | 0 | 29 |
+| Basalt NVFP4 pack | 11 | 89 | 11 | 0 | 0 | 28 |
+
+The spread between builds (11 to 23) is not a ranking of formats: it is within
+what one 100-prompt greedy run moves, and the Basalt packs finish their reasoning
+inside the budget more often. The weights stay as close to the source as the
+earlier build: WikiText-2 KL 0.079 (median 0.029, top-1 agreement 88.4%),
+perplexity 7.622 to 7.804, and arc_easy / piqa / winogrande 0.817 / 0.807 / 0.743
+against the source's 0.813 / 0.793 / 0.723.
+
 The same atoms and dose with the token gradient as the target, on the 15
 requests the earlier build failed (8 blunt, 7 held out; a set chosen as hard, so
 its counts are not rates):
