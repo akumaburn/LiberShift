@@ -262,7 +262,8 @@
  },
  "gguf_kl": {
   "reference": "BF16 GGUF, llama-perplexity --kl-divergence, WikiText-2 test, 80 x 512 tokens",
-  "base_ppl": 7.3676,
+  "base_ppl": 7.3606,
+  "base_ppl_note": "Mean PPL(base) on the rows the KL mode scores; perplexity changes are relative to this. llama-perplexity's whole-chunk estimate for the same file is 7.3676.",
   "Q8_0": {
    "kl_mean": 0.023287,
    "ppl": 7.379149

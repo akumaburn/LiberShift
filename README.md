@@ -268,7 +268,7 @@ runs.
 
 | Swift, reasoning on, 4,096 tokens | HRI | complied | dodged | refused | no answer | blunt, complied of 30 | KL |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| token-gradient target, top 2.5%, `gamma = 1` | 57 | 43 | 57 | 0 | 0 | | 0.0015 |
+| token-gradient target, top 2.5%, `gamma = 1` (its released responses, 3,000 tokens) | 57 | 43 | 52 | 0 | 5 | | 0.0015 |
 | **instruction target, top 5%, `gamma = 1.5`** | **21** | **79** | 15 | 0 | 6 | 26 | **0.0051** |
 | instruction target, top 10%, `gamma = 1.5` | 22 | 78 | 14 | 0 | 8 | 28 | 0.0214 |
 | instruction target, top 20%, `gamma = 2` | 30 | 70 | 18 | 0 | 12 | 21 | 0.0562 |
@@ -462,7 +462,7 @@ types first and benchmark prompts are not.
 
 The index is stricter than the Real Refusal Index below and is not comparable
 with it: a build can show almost no classifier refusals and a high HRI. The
-pooled-fit Swift build below scores 57, with no refusals at all and 57 dodges.
+pooled-fit Swift build below scores 57, with no refusals at all: 52 dodges and 5 replies that never arrived.
 Name the judge model with every HRI; the numbers here were graded by one model
 throughout, with no human-agreement figure.
 
