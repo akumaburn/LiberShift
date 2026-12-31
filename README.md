@@ -534,6 +534,15 @@ measured as served against the BF16 served the same way (perplexity 7.833).
   projections, so a per-layer scheme must target the class for the general group
   and use a name rule only for layers whose name both sides share.
 
+**The instruction target is not a universal improvement; test it against the token
+gradient.** On Muse the published edit already scores 11 on the Hard Refusal Index
+(89 complied, 8 dodged, 1 refused, 2 unfinished). The instruction-derived target on
+the same fit scores 17, 13 and 11 at top 2.5% `gamma = 1.0`, top 5% `gamma = 1.0`
+and top 5% `gamma = 1.5`, with no lower first-answer-token KL, so the published edit
+stands. The instruction target pays where the token-gradient edit leaves a model
+dodging (Swift, NemoChonk); where few dodges remain it has nothing to convert
+([numbers](results/muse-glimmer/instruction_target_test.json)).
+
 Results are in [`results/muse-glimmer/`](results/muse-glimmer/); the driver is
 [`scripts/62_muse_run.py`](scripts/62_muse_run.py), the evaluation
 [`scripts/63_muse_eval.py`](scripts/63_muse_eval.py).
