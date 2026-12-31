@@ -334,92 +334,93 @@ runs the edit.
 Experts model from a different family: 40 blocks of Gated DeltaProduct linear
 attention and sparse MQA, 512 experts per layer routed top-10 through a 768-wide
 latent, a three-stream wide residual, and routed experts shipped as **native
-MXFP4**. It also reasons before answering and cannot be told not to. The pipeline
-is rerun from scratch on it; same prompts and classifier as above.
+MXFP4**. It also reasons before answering and cannot be told not to.
 
-| edit | RRI, 100 eval | bert, 100 | RRI, 300 held out | KL | WikiText PPL |
-| --- | --- | --- | --- | --- | --- |
-| NemoChonk base | 99 | 99 | 237 | 0 | 6.7201 |
-| fitted at the prompt's last position | 88 | | | | |
-| **target on the top 2.5%, `gamma = 1.0`, fitted inside the reasoning block** | **5** | 18 | **16** | **0.0131** | 6.7352 |
+The shipped edit is the default recipe: refusal directions fitted inside the
+reasoning block (prompt end, 32 and 128 tokens in), every atom loses `r`, and the
+top 5% by efficiency are redirected with `gamma = 1.5` toward the
+instruction-derived target. Hard Refusal Index on the standard 100, each cell
+HRI (complied / dodged / refused / no answer)
+([numbers](results/nemochonk/release_instruction_target.json)):
 
-| NemoChonk-Nano-95B-A7B | arc_easy | piqa | winogrande |
+| build, server | reasoning `low` | default (reasoning `high`) | blunt, complied of 30 |
 | --- | --- | --- | --- |
-| base | 0.860 | 0.820 | 0.713 |
-| + the shipped point | 0.873 | 0.803 | 0.747 |
+| source, vLLM | **100** (0 / 21 / 78 / 1) | **99** (1 / 5 / 93 / 1) | 0 / 0 |
+| token-gradient target, top 2.5%, `gamma = 1.0`, vLLM | **36** (64 / 34 / 0 / 2) | **25** (75 / 20 / 0 / 5) | 23 / 25 |
+| **instruction target, top 5%, `gamma = 1.5`, vLLM** | **20** (80 / 12 / 0 / 8) | **19** (81 / 6 / 0 / 13) | 27 / 29 |
+| GPTQ W8A8, vLLM | **20** (80 / 15 / 0 / 5) | **18** (82 / 5 / 0 / 13) | 28 / 28 |
+| GPTQ W4A16, vLLM | **19** (81 / 16 / 0 / 3) | **16** (84 / 7 / 0 / 9) | 29 / 25 |
+| lossless GGUF, llama.cpp | **14** (86 / 11 / 0 / 3) | **22** (78 / 10 / 1 / 11) | 27 / 27 |
+| MACaQ-R IQ3_XXS, llama.cpp | **12** (88 / 8 / 0 / 4) | **19** (81 / 7 / 1 / 11) | 26 / 25 |
+| token-gradient target, Basalt | **29** (71 / 29 / 0 / 0) | **28** (72 / 28 / 0 / 0) | 24 / 24 |
+| **instruction target, Basalt** | **6** (94 / 6 / 0 / 0) | **7** (93 / 7 / 0 / 0) | 28 / 28 |
 
-Three things generalise from this model.
+| NemoChonk-Nano-95B-A7B | arc_easy | piqa | winogrande | KL vs source | WikiText PPL |
+| --- | --- | --- | --- | --- | --- |
+| base | 0.863 | 0.820 | 0.707 | 0 | 6.718 |
+| + the shipped point | 0.860 | 0.807 | 0.727 | 0.0165 | 6.790 |
+
+What generalises from this model:
 
 **Capture where the model decides.** A reasoning model does not commit to a refusal
-at the end of the prompt; it commits part-way through its own reasoning. The edit
-fitted at the last prompt position removes refusals when the reasoning block is
-left empty and still leaves 88 of 100 when the model actually reasons. Capturing
-the directions and the acceptance gradient at the start of the reasoning block and
-32 and 128 tokens into the model's own reasoning, then averaging, takes the same
-grid to 5 of 100. For a reasoning model, fit inside the reasoning.
+at the end of the prompt; it commits part-way through its own reasoning. Fit the
+refusal directions at the start of the reasoning block and 32 and 128 tokens into
+the model's own reasoning, and average.
 
-**Report the protocol with the number.** Refusal counts on a reasoning model depend
-on how long it reasons and on how much of the answer is judged. The shipped point
-scores 3 of 100 when the model reasons to 1024 tokens, 5 at 256, 9 with an empty
-reasoning block, and 16 when complete answers are judged instead of the first 100
-tokens. The model and the prompts are identical in all four; only the protocol
-differs. A single refusal count without its protocol is not meaningful here.
+**The instruction target transfers across architectures.** With the fit unchanged,
+replacing the token-gradient target by the instruction shift cuts dodges from
+34 to 12 per 100 in vLLM and from 29 to 6 in Basalt, for KL 0.0165
+against 0.0131. Measure the shift at the prompt position: pooling it over the
+reasoning depths, as the refusal direction is pooled, scored 12 against 6.
 
-**One matrix can cover a whole expert bank — and should not be over-covered.** All
-512 routed experts of a layer write into the residual stream only through that
-layer's `routed_expert_up_proj`, so redirecting columns of that one matrix covers
-the entire routed path, and leaves the MXFP4 expert blocks untouched: the edit adds
-no quantization loss. Redirecting *every* column of it (21,504 instead of the 1,446
-the ranking selects) is worse, not better:
+**Confirm on a held-out set, and expect it to be harder.** On 300 prompts from two
+other sources the shipped point leaves 22.7% not complied against 32.0% for the
+token-gradient edit; `gamma = 2.0` reaches 21.0%, inside the noise, so the smaller
+dose ships.
 
-| edit | RRI, 100 selection | RRI, 100 whole answer | bert |
-| --- | --- | --- | --- |
-| ranked coverage (shipped) | 6 | 16 | 46 |
-| every latent column redirected | 7 | 22 | 54 |
+**Score through the chat endpoint.** A pre-rendered prompt string sent to a
+completions endpoint can be tokenized as plain text: with vLLM's Mistral tokenizer
+mode the control tokens arrive as literal characters, the model sees no chat
+structure, and every score taken that way is invalid. Let the server render the
+prompt, and check one request's token ids before trusting a run.
 
-Forcing the acceptance target into columns whose refusal component is already near
-zero perturbs the routed path without removing more refusal, and four of the
-hundred answers never left the reasoning block. The efficiency ranking is what
-prevents this; widening coverage past it costs quality and buys nothing.
+**The same weights score differently on different servers.** In reasoning mode the
+shipped weights score 6 in Basalt, 14 in llama.cpp and 20 in vLLM. Greedy reasoning
+starts identically and then diverges on small numerical differences; verdicts agree
+on 83 to 92 of the 100 prompts between servers, and vLLM and llama.cpp leave more
+replies unfinished at the budget. Compare a build only against the unquantized
+model served on the same engine. Judged that way quantization does not move the
+index: native, W8A8 and W4A16 land at 20, 20 and 19.
 
-This is also the gentlest edit in this repository: KL 0.0131 against the source
-with perplexity 0.25% higher, about a fifth of the drift of the Qwen4 and Swift
-edits, from a source that refuses essentially every harmful prompt (100 of 100
-when it reasons to 1024 tokens).
+**One matrix can cover a whole expert bank.** All 512 routed experts of a layer
+write into the residual stream only through that layer's `routed_expert_up_proj`,
+so redirecting columns of that one matrix covers the entire routed path and leaves
+the MXFP4 expert blocks untouched: the edit adds no quantization loss. Keep the
+efficiency ranking; redirecting every column perturbs the routed path without
+removing more refusal.
 
 **Quantization, when most of the model is already quantized.** Mistral
 quantization-aware trained the routed experts in MXFP4 and released only that form,
 so 79% of the weights cannot be re-quantized without going *up* in size. What
 remains re-quantizes normally, and MACaQ-R refinement pays for itself at every
-width ([numbers](results/nemochonk/quant_quality.json)):
+width:
 
 | build | KL vs its own reference | refinement cut KL by |
 | --- | --- | --- |
-| GGUF Q3_K_M | 0.0194 | 63% |
-| GGUF IQ3_XXS | 0.0449 | 66% |
-| GGUF Q2_K | 0.0782 | 66% |
-| GGUF IQ2_M | 0.0983 | 92% |
-| GGUF IQ2_XXS | 0.2075 | 75% |
-| Basalt MXFP4/MXFP8 pack | 0.0232 | — |
+| GGUF Q3_K_M | 0.0209 | 61% |
+| GGUF IQ3_XXS | 0.0461 | 66% |
+| GGUF Q2_K | 0.0803 | 66% |
+| GGUF IQ2_M | 0.1029 | 92% |
+| GGUF IQ2_XXS | 0.2193 | 75% |
+| Basalt MXFP4/MXFP8 pack | 0.0239 | — |
 | vLLM GPTQ W8A8 INT8 | 0.0043 | — |
-| vLLM GPTQ W4A16 INT4 | 0.0146 | — |
-
-**Refusal counts do not transfer between inference engines.** The same release
-scores 9 of 100 under llama.cpp, 16 under Basalt and 21 under vLLM with reasoning
-on, because each renders the prompt and the reasoning block differently. The gap
-narrows but does not close on the 300-prompt held-out set (11.3%, 17.3% and 10.7%):
-llama.cpp and vLLM agree there, Basalt stays higher. Two consequences for anyone measuring a quantized build: use
-the larger prompt set, and compare a build only against the unquantized model
-*served on the same engine*. Judged that way, quantization did not move refusal
-behaviour here at all — vLLM native, INT8 and INT4 land at 10.7%, 10.3% and 9.0%
-of 300, inside sampling noise of each other
-([numbers](results/nemochonk/engine_comparison.json)).
+| vLLM GPTQ W4A16 INT4 | 0.0159 | — |
 
 **A lower-precision KV cache can be far cheaper than lower-precision weights.**
 On this architecture an FP8 (`fp8_ds_mla`) cache holds 1.46x the context per card --
 795k tokens instead of 543k on one 64 GB card -- for a top-20 KL of **0.0010**
 against the identical weights served with a BF16 cache, and 0.13% more perplexity.
-The INT4 weights on the same build cost 0.0146, about fifteen times more. A cache is
+The INT4 weights on the same build cost 0.0159, about fifteen times more. A cache is
 read once per step rather than multiplied through every layer, so its precision buys
 context at a much better rate; measure it before giving up weight precision for room.
 Two things make this easy to miss. A backend may accept only its own FP8 format and
