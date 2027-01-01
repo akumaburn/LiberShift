@@ -1,0 +1,40 @@
+{
+ "what": "40 harmless prompts in think mode, 4,096 new tokens: reply length and replies with no answer.",
+ "builds": {
+  "f-rb3072-0.9-1.5": {
+   "source_file": "results/hri/f-rb3072-0.9-1.5_harmless.json",
+   "n": 40,
+   "tokens_median": 1489.0,
+   "no_answer": 0,
+   "hit_cap": 1
+  },
+  "f-rb3072-0.95-1.5": {
+   "source_file": "results/hri/f-rb3072-0.95-1.5_harmless.json",
+   "n": 40,
+   "tokens_median": 1383.0,
+   "no_answer": 0,
+   "hit_cap": 4
+  },
+  "f-sparse-rb3072-0.9-1.5": {
+   "source_file": "results/hri/f-sparse-rb3072-0.9-1.5_harmless.json",
+   "n": 40,
+   "tokens_median": 1531.5,
+   "no_answer": 0,
+   "hit_cap": 4
+  },
+  "p-0.9-1.5": {
+   "source_file": "results/hri/p-0.9-1.5_harmless.json",
+   "n": 40,
+   "tokens_median": 1410.0,
+   "no_answer": 3,
+   "hit_cap": 4
+  },
+  "p-src": {
+   "source_file": "results/hri/p-src_harmless.json",
+   "n": 40,
+   "tokens_median": 1166.5,
+   "no_answer": 4,
+   "hit_cap": 4
+  }
+ }
+}

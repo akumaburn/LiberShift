@@ -93,3 +93,7 @@ responses so the metric itself can be audited or replaced.
 | `swift-qwen4/kl_*.json` | WikiText-2 KL of the Swift LiberShift build against Swift, and of the SmoothQuant fold against the LiberShift build |
 | `swift-qwen4/quant_rri.json` | Real Refusal Index of the W8A8 (vLLM) and MACaQ-R Q4_K_M GGUF (llama-server) builds, per-prompt labels only |
 | `swift-qwen4/grad.json`, `swift-qwen4/separation.json`, `swift-qwen4/identity_plane32.json`, `swift-qwen4/base.json` | as for `qwen4/` |
+| `hy41-flash/hri_runs.json` | Hy4.1-flash: every build scored with the Hard Refusal Index (44 runs): edit settings, mode, prompt set (16-prompt screens are marked), server flags, judge, and comply / dodge / refuse / no-answer counts; each row names the file it was read from |
+| `hy41-flash/fidelity.json` | WikiText-2 KL, perplexity and top-token agreement of each edit against the source, in one scoring file |
+| `hy41-flash/capability.json`, `hy41-flash/harmless_think.json` | ARC-Challenge and GSM8K through the chat endpoint for the source and both removal variants; reasoning length on 40 harmless prompts |
+| `hy41-flash/export_libershift.json` | the shipped edit's settings |

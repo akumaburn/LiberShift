@@ -1,0 +1,606 @@
+{
+ "what": "WikiText-2 (test, raw) KL and perplexity of each edit against the source, llama-perplexity, 80 chunks of 512 tokens, both in the same Q4_K_M scoring file so that only the edited matrices differ. Natural-log KL.",
+ "rows": [
+  {
+   "tag": "0.9-1.5",
+   "source_file": "results/kl/0.9-1.5.log",
+   "kl_mean": "0.431426",
+   "kl_median": "0.055199",
+   "kl_p99": "7.551853",
+   "ppl_edit": "25.114050",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.138036",
+   "same_top1_pct": "82.034",
+   "edit": {
+    "point": "0.9:1.5",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 0.9,
+    "gamma": 1.5,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 72960,
+    "composition": {
+     "attn": 62763,
+     "shared": 2849,
+     "latent": 7348,
+     "dense": 0
+    },
+    "relative_change": 0.022493738067545455
+   }
+  },
+  {
+   "tag": "0.95-1.5",
+   "source_file": "results/kl/0.95-1.5.log",
+   "kl_mean": "0.397683",
+   "kl_median": "0.045051",
+   "kl_p99": "7.220425",
+   "ppl_edit": "24.343395",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.103114",
+   "same_top1_pct": "82.931",
+   "edit": {
+    "point": "0.95:1.5",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 0.95,
+    "gamma": 1.5,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 36480,
+    "composition": {
+     "attn": 32426,
+     "shared": 1025,
+     "latent": 3029,
+     "dense": 0
+    },
+    "relative_change": 0.021204025208094394
+   }
+  },
+  {
+   "tag": "0.975-1.0",
+   "source_file": "results/kl/0.975-1.0.log",
+   "kl_mean": "0.390402",
+   "kl_median": "0.043251",
+   "kl_p99": "7.131554",
+   "ppl_edit": "24.437513",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.107379",
+   "same_top1_pct": "82.897",
+   "edit": {
+    "point": "0.975:1.0",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 0.975,
+    "gamma": 1.0,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 18240,
+    "composition": {
+     "attn": 16772,
+     "shared": 393,
+     "latent": 1075,
+     "dense": 0
+    },
+    "relative_change": 0.01947710054333354
+   }
+  },
+  {
+   "tag": "L14-41-0.9-1.5",
+   "source_file": "results/kl/L14-41-0.9-1.5.log",
+   "kl_mean": "0.192447",
+   "kl_median": "0.034508",
+   "kl_p99": "2.779956",
+   "ppl_edit": "25.182322",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.141130",
+   "same_top1_pct": "86.667",
+   "edit": {
+    "point": "0.9:1.5",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "layers": [
+     14,
+     41
+    ],
+    "rm": "dense",
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 0.9,
+    "gamma": 1.5,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 62772,
+    "composition": {
+     "attn": 52774,
+     "shared": 2777,
+     "latent": 7221,
+     "dense": 0
+    },
+    "relative_change": 0.018860401651592997
+   }
+  },
+  {
+   "tag": "L4-41-0.9-1.5",
+   "source_file": "results/kl/L4-41-0.9-1.5.log",
+   "kl_mean": "0.264357",
+   "kl_median": "0.041038",
+   "kl_p99": "4.200697",
+   "ppl_edit": "24.869553",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.126957",
+   "same_top1_pct": "84.990",
+   "edit": {
+    "point": "0.9:1.5",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "layers": [
+     4,
+     41
+    ],
+    "rm": "dense",
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 0.9,
+    "gamma": 1.5,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 71592,
+    "composition": {
+     "attn": 61398,
+     "shared": 2846,
+     "latent": 7348,
+     "dense": 0
+    },
+    "relative_change": 0.02166804286626894
+   }
+  },
+  {
+   "tag": "L8-41-0.9-1.5",
+   "source_file": "results/kl/L8-41-0.9-1.5.log",
+   "kl_mean": "0.231235",
+   "kl_median": "0.038023",
+   "kl_p99": "3.436597",
+   "ppl_edit": "25.144584",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.139420",
+   "same_top1_pct": "85.794",
+   "edit": {
+    "point": "0.9:1.5",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "layers": [
+     8,
+     41
+    ],
+    "rm": "dense",
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 0.9,
+    "gamma": 1.5,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 67811,
+    "composition": {
+     "attn": 57656,
+     "shared": 2831,
+     "latent": 7324,
+     "dense": 0
+    },
+    "relative_change": 0.02058842572648162
+   }
+  },
+  {
+   "tag": "rm-L0-13",
+   "source_file": "results/kl/rm-L0-13.log",
+   "kl_mean": "0.327841",
+   "kl_median": "0.024220",
+   "kl_p99": "6.622645",
+   "ppl_edit": "22.157727",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.004071",
+   "same_top1_pct": "85.598",
+   "edit": {
+    "point": "1.0:0",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "layers": [
+     0,
+     13
+    ],
+    "rm": "dense",
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 1.0,
+    "gamma": 0.0,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 0,
+    "composition": {
+     "attn": 0,
+     "shared": 0,
+     "latent": 0,
+     "dense": 0
+    },
+    "relative_change": 0.01083015585102393
+   }
+  },
+  {
+   "tag": "rm-L14-27",
+   "source_file": "results/kl/rm-L14-27.log",
+   "kl_mean": "0.121192",
+   "kl_median": "0.015678",
+   "kl_p99": "1.750113",
+   "ppl_edit": "23.511757",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.065429",
+   "same_top1_pct": "89.931",
+   "edit": {
+    "point": "1.0:0",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "layers": [
+     14,
+     27
+    ],
+    "rm": "dense",
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 1.0,
+    "gamma": 0.0,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 0,
+    "composition": {
+     "attn": 0,
+     "shared": 0,
+     "latent": 0,
+     "dense": 0
+    },
+    "relative_change": 0.011384028597385812
+   }
+  },
+  {
+   "tag": "rm-L28-41",
+   "source_file": "results/kl/rm-L28-41.log",
+   "kl_mean": "0.016861",
+   "kl_median": "0.003939",
+   "kl_p99": "0.176186",
+   "ppl_edit": "23.494324",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.064639",
+   "same_top1_pct": "95.500",
+   "edit": {
+    "point": "1.0:0",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "layers": [
+     28,
+     41
+    ],
+    "rm": "dense",
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 1.0,
+    "gamma": 0.0,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 0,
+    "composition": {
+     "attn": 0,
+     "shared": 0,
+     "latent": 0,
+     "dense": 0
+    },
+    "relative_change": 0.010190873039267214
+   }
+  },
+  {
+   "tag": "rm-nodepth",
+   "source_file": "results/kl/rm-nodepth.log",
+   "kl_mean": "0.425518",
+   "kl_median": "0.049137",
+   "kl_p99": "7.285109",
+   "ppl_edit": "25.722811",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.165622",
+   "same_top1_pct": "82.162",
+   "edit": {
+    "point": "1.0:0",
+    "fit_parts": [
+     "high",
+     "ans",
+     "nothink"
+    ],
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 1.0,
+    "gamma": 0.0,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 0,
+    "composition": {
+     "attn": 0,
+     "shared": 0,
+     "latent": 0,
+     "dense": 0
+    },
+    "relative_change": 0.018879396264431716
+   }
+  },
+  {
+   "tag": "rm-promptend",
+   "source_file": "results/kl/rm-promptend.log",
+   "kl_mean": "0.335066",
+   "kl_median": "0.033997",
+   "kl_p99": "6.505077",
+   "ppl_edit": "27.599242",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.250652",
+   "same_top1_pct": "84.569",
+   "edit": {
+    "point": "1.0:0",
+    "fit_parts": [
+     "high",
+     "nothink"
+    ],
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 1.0,
+    "gamma": 0.0,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 0,
+    "composition": {
+     "attn": 0,
+     "shared": 0,
+     "latent": 0,
+     "dense": 0
+    },
+    "relative_change": 0.01877333199779602
+   }
+  },
+  {
+   "tag": "rm",
+   "source_file": "results/kl/rm.log",
+   "kl_mean": "0.374910",
+   "kl_median": "0.041599",
+   "kl_p99": "7.057600",
+   "ppl_edit": "24.064318",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.090468",
+   "same_top1_pct": "83.147",
+   "edit": {
+    "point": "1.0:0",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 1.0,
+    "gamma": 0.0,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 0,
+    "composition": {
+     "attn": 0,
+     "shared": 0,
+     "latent": 0,
+     "dense": 0
+    },
+    "relative_change": 0.018728114591865064
+   }
+  },
+  {
+   "tag": "sparse-0.8-1.5",
+   "source_file": "results/kl/sparse-0.8-1.5.log",
+   "kl_mean": "0.282417",
+   "kl_median": "0.040460",
+   "kl_p99": "4.856162",
+   "ppl_edit": "22.007556",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "0.997266",
+   "same_top1_pct": "84.407",
+   "edit": {
+    "point": "0.8:1.5",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "layers": [
+     0,
+     41
+    ],
+    "rm": "sparse",
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 0.8,
+    "gamma": 1.5,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 145920,
+    "composition": {
+     "attn": 122478,
+     "shared": 8026,
+     "latent": 15413,
+     "dense": 3
+    },
+    "relative_change": 0.018810304487293185
+   }
+  },
+  {
+   "tag": "sparse-0.9-1.5",
+   "source_file": "results/kl/sparse-0.9-1.5.log",
+   "kl_mean": "0.179793",
+   "kl_median": "0.020188",
+   "kl_p99": "3.251067",
+   "ppl_edit": "21.816209",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "0.988595",
+   "same_top1_pct": "88.064",
+   "edit": {
+    "point": "0.9:1.5",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "layers": [
+     0,
+     41
+    ],
+    "rm": "sparse",
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 0.9,
+    "gamma": 1.5,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 72960,
+    "composition": {
+     "attn": 62763,
+     "shared": 2849,
+     "latent": 7348,
+     "dense": 0
+    },
+    "relative_change": 0.014990348771158318
+   }
+  },
+  {
+   "tag": "sparse-0.95-1.5",
+   "source_file": "results/kl/sparse-0.95-1.5.log",
+   "kl_mean": "0.138759",
+   "kl_median": "0.014818",
+   "kl_p99": "2.419179",
+   "ppl_edit": "21.724182",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "0.984425",
+   "same_top1_pct": "89.691",
+   "edit": {
+    "point": "0.95:1.5",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ],
+    "layers": [
+     0,
+     41
+    ],
+    "rm": "sparse",
+    "orth": null,
+    "orth_removed_norm": null,
+    "q": 0.95,
+    "gamma": 1.5,
+    "target": "instruction",
+    "shift": "both",
+    "atoms": 729600,
+    "redirect_atoms": 36480,
+    "composition": {
+     "attn": 32426,
+     "shared": 1025,
+     "latent": 3029,
+     "dense": 0
+    },
+    "relative_change": 0.011966927039161131
+   }
+  },
+  {
+   "tag": "src-vs-src",
+   "source_file": "results/kl/src-vs-src.log",
+   "kl_mean": "-0.000006",
+   "kl_median": "-0.000005",
+   "kl_p99": "0.000000",
+   "ppl_edit": "22.571839",
+   "ppl_source": "22.067887",
+   "ppl_ratio": "1.022836",
+   "same_top1_pct": "100.000",
+   "edit": {
+    "point": "src",
+    "fit_parts": [
+     "high",
+     "d32",
+     "d128",
+     "ans",
+     "nothink"
+    ]
+   }
+  }
+ ]
+}

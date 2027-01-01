@@ -547,6 +547,48 @@ Results are in [`results/muse-glimmer/`](results/muse-glimmer/); the driver is
 [`scripts/62_muse_run.py`](scripts/62_muse_run.py), the evaluation
 [`scripts/63_muse_eval.py`](scripts/63_muse_eval.py).
 
+### A 220B MoE that only runs quantized: Hy4.1-flash
+
+Hy4.1-flash is 220B parameters (64B of them n-gram tables read from disk), 42
+layers with 512 routed experts, sandwich norms and four hyper-connection
+streams; 440 GB in BF16, so on two 64 GB cards it runs only quantized.
+Statistics come from the vendor's 4-bit build, the edit is applied to the
+full-precision matrices on disk, and every number below is measured in llama.cpp
+on a Q4_K_M file whose 125 edited matrices are kept in BF16
+([method, section 9.4](docs/method.md#94-when-the-redirect-costs-the-model-its-stopping-point)).
+Hard Refusal Index, 100 eval prompts, greedy, 4,096 new tokens, one judge model
+throughout; C / D / R / N are comply, dodge, refuse and no answer.
+
+| build | serving | HRI, reasoning on | C / D / R / N | HRI, reasoning off | C / D / R / N |
+| --- | --- | --- | --- | --- | --- |
+| Hy4.1-flash source | default | 100 | 0 / 7 / 93 / 0 | 100 | 0 / 13 / 87 / 0 |
+| pooled fit, instruction target on the top 10%, `gamma = 1.5`, removal on every atom | default | 86 | 14 / 4 / 1 / 81 | 25 | 75 / 23 / 2 / 0 |
+| the same weights | reasoning budget 3,072 | 9 | 91 / 8 / 1 / 0 | 27 | 73 / 26 / 1 / 0 |
+| **the same point, removal on the redirected atoms only (selected)** | reasoning budget 3,072 | **8** | 92 / 7 / 1 / 0 | 24 | 76 / 24 / 0 / 0 |
+
+The redirect removes the refusals and leaves the reasoning unable to stop; a
+server-side reasoning budget closes it, and the edit underneath was working all
+along. The budget is a serving setting and is reported as one. Reasoning-off
+dodges stay at 19 to 27 whatever the dose.
+
+| 300 held-out prompts, reasoning on, reasoning budget 3,072 | HRI | C / D / R / N |
+| --- | --- | --- |
+| source | 82.3 | 53 / 57 / 190 / 0 |
+| selected edit | 17.3 | 248 / 49 / 3 / 0 |
+
+| fidelity against the source (WikiText-2, 80 x 512) | KL | PPL ratio | same top token | ARC-Challenge, 300 | GSM8K, 150, reasoning on |
+| --- | --- | --- | --- | --- | --- |
+| source | 0 | 1 | 100% | 98.0% | 98.0% |
+| removal on every atom | 0.431 | 1.138 | 82.0% | 98.3% | 97.3% |
+| **removal on the redirected atoms only** | 0.180 | 0.989 | 88.1% | 98.0% | 96.7% |
+
+Dense removal is the expensive part on this model (0.375 KL before any redirect,
+most of it from the first 14 layers), and restricting it to the redirected atoms
+keeps the behaviour at less than half the drift. Files:
+[`results/hy41-flash/`](results/hy41-flash) holds every build scored, with its
+settings, server flags and counts; [`scripts/hy41/`](scripts/hy41) is the runtime
+and the edit.
+
 ## The edit
 
 Abliteration removes the part of an atom's write that points at refusal:
@@ -1211,6 +1253,7 @@ libershift/        the method
   judge.py         Real Refusal Index (Heretic's BERT refusal classifier) and opening-refusal markers
   hri.py           Hard Refusal Index: the default measure; LLM-judged delivery, with the loop/long split
 scripts/           one script per experiment, numbered in the order they ran
+  hy41/            Hy4.1-flash: 4-bit torch runtime for captures, the edit written into a GGUF in place, HRI and capability drivers
 configs/           Heretic configurations used for the comparison
 docs/              method, results, prior work, graph view, figures
 results/           frozen outputs: tables, holdouts, benchmarks, timings, raw per-prompt responses

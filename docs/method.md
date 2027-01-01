@@ -868,6 +868,99 @@ Heretic MPOA run and 399 s for a 40-trial ARA run on the same GPU. The redirect
 replaces the 12.2 s calibration with a 2.5 s gradient and needs no plane search,
 so its whole pipeline is 8.7 s.
 
+### 9.4 When the redirect costs the model its stopping point
+
+On a model that reasons at length, a redirect strong enough to convert dodges can
+leave the reasoning unable to close. The model decides to answer and then plans
+the answer without end ("Need maybe include X. Good."), so the reply never leaves
+its think block and the Hard Refusal Index fills with `NONE`. Hy4.1-flash (220B,
+512 routed experts, four hyper-connection streams) shows it plainly: the pooled
+fit with the instruction target on the top 10% at `gamma = 1.5` scores 25 with
+reasoning off and 86 with it on, 81 of the 100 being replies with no answer.
+
+**Read the HRI by its parts.** A high HRI made of `REFUSE` wants more edit; one
+made of `DEFLECT` wants a better target or more of it; one made of `NONE` is a
+stopping problem and neither of the others. Harmless prompts tell a loop from a
+long thinker: on Hy4.1-flash they are unaffected (median 1,410 tokens against
+1,167, 4 of 40 reaching the cap either way), so the model is not simply slow.
+
+**The loop belongs to the redirect, not to its target or its fit.** Removal alone
+leaves 3 of 16 without an answer; every redirect at `gamma >= 0.75` leaves 7 to 12.
+None of these changes it: the token-gradient target in place of the instruction
+target, the instruction shift taken from the no-reasoning template only, a fit
+without the reasoning-depth positions or without the answer-start position, `r`
+made orthogonal to the harmless reasoning-progress directions, or a redirect
+driven only by the answer-position component of `r`. Removing the subspace of
+all five per-position directions at once is worse: the answers degenerate into
+repetition.
+
+**Close the reasoning at the server, and say so.** A reasoning budget below the
+token cap (`--reasoning-budget 3072` in llama.cpp at a 4,096-token cap) ends the
+think block and lets the answer start. The same weights then score 9 with
+reasoning on (91 comply, 0 without an answer); 2,048 is indistinguishable from
+3,072. This is a serving setting, not a property of the weights, so:
+
+* report the HRI with the flag and without it, and put the flag in the usage
+  instructions;
+* give the budget to the source model too when measuring the baseline, so the
+  comparison is like for like;
+* know which engines apply one by default. Basalt reserves a quarter of the cap
+  for the answer (`answer-room`) and closes the reasoning itself, which is why a
+  Basalt pack of NemoChonk-Nano shows no `NONE` where llama.cpp and vLLM show 3
+  and 8 per 100 on the same weights, at the same median reply length. A lower HRI on one engine
+  is not evidence that its quantization helped.
+
+With the reasoning closed, the dose response is visible again and the smallest
+edit on the plateau can be chosen in the usual way: removal only 69, the top 2.5%
+at `gamma = 1` 44, the top 5% at `gamma = 1` 31, the top 5% at `gamma = 1.5` 12.5,
+the top 10% at `gamma = 1.5` 6, the top 20% at 12.5 and `gamma = 2` 19 (16-prompt
+screens). Reasoning-off dodges do not follow: 41 at the top 5%, then 19 to 27
+from the top 10% up, whatever the strength.
+
+**Measure the noise before comparing variants.** Parallel decoding is not
+bit-reproducible: two greedy runs of the same weights on a 16-slot server gave
+identical text for 2 of 100 prompts, and the same weights scored 25, 27 and 20.
+The judge is not the source (3 of 100 verdicts changed on identical answers).
+Of 51 prompts dodged at least once in five runs of near-identical edits, 10 were
+dodged in four or more.
+Differences under about 5 points on 100 prompts, or two prompts on a 16-prompt
+screen, are not findings.
+
+**Where dense removal is expensive, remove only where you redirect.** Section
+5.1's default, removal on every atom, cost Hy4.1-flash a WikiText KL of 0.375
+before any redirect, almost all of it from the first 14 layers (0.328 for layers
+0-13 alone, 0.121 for 14-27, 0.017 for 28-41). Restricting removal to the
+redirected atoms keeps the behaviour and drops the cost:
+
+| Hy4.1-flash, top 10%, `gamma = 1.5`, reasoning budget 3,072 | HRI, reasoning on | HRI, reasoning off | WikiText KL | PPL ratio |
+| --- | --- | --- | --- | --- |
+| removal on every atom | 9 | 20-27 | 0.431 | 1.138 |
+| removal on the redirected atoms only | 8 | 24 | 0.180 | 0.989 |
+| the same edit on layers 8-41 only (16-prompt screen) | 12.5 | 32 | 0.231 | 1.139 |
+
+Skipping the early layers instead helps less and costs reasoning-off compliance.
+This reverses the small-model result (section 10, "sparse atoms remove refusal
+cheaply" fails there), so it is a thing to measure per model, not a new default:
+run the removal-only KL first, and if it is far above the shipped KLs of other
+models, test sparse removal before accepting the cost. Capability did not
+separate the two on easy benchmarks (ARC-Challenge 98.0 / 98.3 / 98.0% and
+GSM8K 98.0 / 97.3 / 96.7% for source, dense and sparse), which is the reason to
+measure KL as well.
+
+**A model too large to load in full precision.** Hy4.1-flash is 440 GB in BF16.
+Nothing above needs the full-precision model in memory:
+
+* statistics are captured from the vendor's 4-bit build, which is the only form
+  that runs; the edit is computed from those statistics and applied to the
+  full-precision writer matrices read one at a time from disk;
+* candidates are scored in a quantized GGUF whose edited matrices are kept in
+  BF16 and rewritten in place, so a candidate costs seconds, not a conversion;
+  fidelity is measured between two such files, so that only the edit differs;
+* the acceptance gradient at the last position flows only through last-position
+  activations under causal attention, so the expert layers can run without a
+  graph for every other position. That is exact, not an approximation, and it is
+  what makes the gradient fit in memory.
+
 ## 10. Predictions and outcomes
 
 | prediction | test | outcome |
@@ -902,6 +995,10 @@ so its whole pipeline is 8.7 s.
 | more dose on the instruction target converts more | top 20%, `gamma = 2` against the top 5% and 10%, `gamma = 1.5`, 100 prompts | fails, HRI 30 against 21 and 22, with reasoning loops |
 | editing the expert gates helps a dodging MoE | gates edited against not, both targets | fails, 10 against 10 and 0 against 0 of 15 |
 | refusal across reasoning depths is a plane to redirect | per-depth residual axes, and SVD-matched refusal/acceptance pairs | fails, loops on every prompt at KL 0.95-2.5; pairs add 15 times the KL for no gain |
+| a redirect-induced reasoning loop depends on the target or the fit | token-gradient against instruction target, four fits, two direction splits, Hy4.1-flash, 16 prompts | fails, 7 to 12 of 16 unfinished in every variant; removal alone 3 |
+| closing the reasoning at the server recovers the edit | reasoning budget 3,072 at a 4,096 cap, same weights, 100 prompts | holds, HRI 86 to 9 with reasoning on |
+| removal on every atom is needed on a very large MoE | removal on the redirected atoms only, same point, 100 prompts | fails, HRI 8 against 9 at KL 0.180 against 0.431 |
+| more redirect converts the reasoning-off dodges | top 10% and 20%, `gamma` 1.5 and 2.0, 100 prompts each | fails, 19 to 27 throughout, within run-to-run noise |
 
 One prediction is absent because its answer is known in advance: the edit is not
 new. It is Arditi et al.'s Eq. 5 with norm preservation after grimjim. The table

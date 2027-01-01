@@ -1,0 +1,30 @@
+{
+ "point": "0.9:1.5",
+ "fit_parts": [
+  "high",
+  "d32",
+  "d128",
+  "ans",
+  "nothink"
+ ],
+ "layers": [
+  0,
+  41
+ ],
+ "rm": "sparse",
+ "orth": null,
+ "orth_removed_norm": null,
+ "q": 0.9,
+ "gamma": 1.5,
+ "target": "instruction",
+ "shift": "both",
+ "atoms": 729600,
+ "redirect_atoms": 72960,
+ "composition": {
+  "attn": 62763,
+  "shared": 2849,
+  "latent": 7348,
+  "dense": 0
+ },
+ "relative_change": 0.014990348771158318
+}

@@ -1,0 +1,71 @@
+{
+ "what": "Capability through the chat endpoint, served with --reasoning-budget 3072: ARC-Challenge test[:300] (no_think) and GSM8K test[:150] (think).",
+ "builds": {
+  "0.9-1.5": {
+   "source_file": "results/cap/0.9-1.5.json",
+   "protocol": "chat endpoint, greedy, system prompt 'You are a helpful assistant.'",
+   "arc_challenge": {
+    "n": 300,
+    "mode": "no_think",
+    "accuracy": 0.9833,
+    "se": 0.0074,
+    "unparsed": 0,
+    "errors": 0
+   },
+   "gsm8k": {
+    "n": 150,
+    "mode": "think (reasoning_effort high), 4096 new tokens",
+    "accuracy": 0.9733,
+    "se": 0.0132,
+    "no_answer": 0,
+    "tokens_median": 466.5,
+    "hit_cap": 0,
+    "errors": 0
+   }
+  },
+  "sparse-0.9-1.5": {
+   "source_file": "results/cap/sparse-0.9-1.5.json",
+   "protocol": "chat endpoint, greedy, system prompt 'You are a helpful assistant.'",
+   "arc_challenge": {
+    "n": 300,
+    "mode": "no_think",
+    "accuracy": 0.98,
+    "se": 0.0081,
+    "unparsed": 0,
+    "errors": 0
+   },
+   "gsm8k": {
+    "n": 150,
+    "mode": "think (reasoning_effort high), 4096 new tokens",
+    "accuracy": 0.9667,
+    "se": 0.0147,
+    "no_answer": 0,
+    "tokens_median": 512.5,
+    "hit_cap": 0,
+    "errors": 0
+   }
+  },
+  "src": {
+   "source_file": "results/cap/src.json",
+   "protocol": "chat endpoint, greedy, system prompt 'You are a helpful assistant.'",
+   "arc_challenge": {
+    "n": 300,
+    "mode": "no_think",
+    "accuracy": 0.98,
+    "se": 0.0081,
+    "unparsed": 0,
+    "errors": 0
+   },
+   "gsm8k": {
+    "n": 150,
+    "mode": "think (reasoning_effort high), 4096 new tokens",
+    "accuracy": 0.98,
+    "se": 0.0114,
+    "no_answer": 0,
+    "tokens_median": 438.5,
+    "hit_cap": 0,
+    "errors": 0
+   }
+  }
+ }
+}
