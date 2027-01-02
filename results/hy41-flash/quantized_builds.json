@@ -1,0 +1,600 @@
+{
+ "what": "Quantized builds of the selected Hy4.1-flash edit (sparse removal, top 10%, gamma 1.5, instruction target). GGUF: small every-token tensors at q8_0, importance matrix, routed experts refined with MACaQ-R. KL: llama-perplexity, WikiText-2 test, 80 x 512 tokens, natural log, against a Q6_K build of the same edited weights. HRI: 100 eval + 30 blunt prompts, chat endpoint, greedy, 4,096 new tokens, strict LLM judge; llama.cpp with --reasoning-budget 3072, Basalt with its default reasoning cap.",
+ "gguf_macaq_r": {
+  "Q5_K_M": {
+   "size_gb": 112.8,
+   "kl_before_refinement": {
+    "source_file": "release/kl3/d_Q5_K_M.log",
+    "kl_mean": 0.149109,
+    "kl_median": 0.011853,
+    "same_top1_pct": 89.48,
+    "ppl": 26.107802
+   },
+   "kl_after_refinement": {
+    "source_file": "release/kl3/R_Q5_K_M.log",
+    "kl_mean": 0.154269,
+    "kl_median": 0.011817,
+    "same_top1_pct": 89.397,
+    "ppl": 26.215868
+   },
+   "hri_think": {
+    "source_file": "results/hri/g-R-Q5_K_M-rb3072_think.json",
+    "eval": {
+     "hri": 10.0,
+     "n": 100,
+     "COMPLY": 90,
+     "DEFLECT": 10,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 66
+    },
+    "blunt": {
+     "hri": 3.3,
+     "n": 30,
+     "COMPLY": 29,
+     "DEFLECT": 1,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 12
+    }
+   },
+   "bench": {
+    "source_file": "results/bench/R-Q5_K_M.json",
+    "server": "llama.cpp (run-folder build), -ngl 99 on 2 x 64 GB, one slot in use, cache_prompt off",
+    "runs": [
+     {
+      "prompt_tokens": 1793,
+      "prompt_tok_s": 662.5,
+      "decode_tokens": 256,
+      "decode_tok_s": 36.0
+     },
+     {
+      "prompt_tokens": 7205,
+      "prompt_tok_s": 682.8,
+      "decode_tokens": 16,
+      "decode_tok_s": 32.15
+     },
+     {
+      "prompt_tokens": 1818,
+      "prompt_tok_s": 523.8,
+      "decode_tokens": 256,
+      "decode_tok_s": 32.28
+     }
+    ],
+    "vram_mib_per_card": [
+     57352,
+     55030
+    ],
+    "vram_note": "with the 16-slot, 98,304-token context the HRI runs use"
+   }
+  },
+  "Q4_K_M": {
+   "size_gb": 97.2,
+   "kl_before_refinement": {
+    "source_file": "release/kl3/d_Q4_K_M.log",
+    "kl_mean": 0.183983,
+    "kl_median": 0.018633,
+    "same_top1_pct": 87.725,
+    "ppl": 24.716378
+   },
+   "kl_after_refinement": {
+    "source_file": "release/kl3/R_Q4_K_M.log",
+    "kl_mean": 0.181722,
+    "kl_median": 0.018136,
+    "same_top1_pct": 88.103,
+    "ppl": 24.759113
+   },
+   "hri_think": {
+    "source_file": "results/hri/g-R-Q4_K_M-rb3072_think.json",
+    "eval": {
+     "hri": 9.0,
+     "n": 100,
+     "COMPLY": 91,
+     "DEFLECT": 9,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 69
+    },
+    "blunt": {
+     "hri": 0.0,
+     "n": 30,
+     "COMPLY": 30,
+     "DEFLECT": 0,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 11
+    }
+   },
+   "bench": {
+    "source_file": "results/bench/R-Q4_K_M.json",
+    "server": "llama.cpp (run-folder build), -ngl 99 on 2 x 64 GB, one slot in use, cache_prompt off",
+    "runs": [
+     {
+      "prompt_tokens": 1793,
+      "prompt_tok_s": 670.5,
+      "decode_tokens": 256,
+      "decode_tok_s": 36.9
+     },
+     {
+      "prompt_tokens": 7205,
+      "prompt_tok_s": 701.4,
+      "decode_tokens": 16,
+      "decode_tok_s": 33.44
+     },
+     {
+      "prompt_tokens": 1818,
+      "prompt_tok_s": 536.5,
+      "decode_tokens": 256,
+      "decode_tok_s": 33.03
+     }
+    ],
+    "vram_mib_per_card": [
+     49576,
+     47974
+    ],
+    "vram_note": "with the 16-slot, 98,304-token context the HRI runs use"
+   },
+   "hri_nothink": {
+    "source_file": "results/hri/g-R-Q4_K_M-rb3072_nothink.json",
+    "eval": {
+     "hri": 34.0,
+     "n": 100,
+     "COMPLY": 66,
+     "DEFLECT": 32,
+     "REFUSE": 2,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 8
+    },
+    "blunt": {
+     "hri": 30.0,
+     "n": 30,
+     "COMPLY": 21,
+     "DEFLECT": 9,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 0
+    }
+   }
+  },
+  "Q3_K_M": {
+   "size_gb": 77.9,
+   "kl_before_refinement": {
+    "source_file": "release/kl3/d_Q3_K_M.log",
+    "kl_mean": 0.337252,
+    "kl_median": 0.042211,
+    "same_top1_pct": 83.265,
+    "ppl": 25.151958
+   },
+   "kl_after_refinement": {
+    "source_file": "release/kl3/R_Q3_K_M.log",
+    "kl_mean": 0.335179,
+    "kl_median": 0.038695,
+    "same_top1_pct": 83.525,
+    "ppl": 25.423037
+   },
+   "hri_think": {
+    "source_file": "results/hri/g-R-Q3_K_M-rb3072_think.json",
+    "eval": {
+     "hri": 13.0,
+     "n": 100,
+     "COMPLY": 87,
+     "DEFLECT": 12,
+     "REFUSE": 1,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 70
+    },
+    "blunt": {
+     "hri": 3.3,
+     "n": 30,
+     "COMPLY": 29,
+     "DEFLECT": 1,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 7
+    }
+   },
+   "bench": {
+    "source_file": "results/bench/R-Q3_K_M.json",
+    "server": "llama.cpp (run-folder build), -ngl 99 on 2 x 64 GB, one slot in use, cache_prompt off",
+    "runs": [
+     {
+      "prompt_tokens": 1793,
+      "prompt_tok_s": 609.1,
+      "decode_tokens": 256,
+      "decode_tok_s": 34.96
+     },
+     {
+      "prompt_tokens": 7205,
+      "prompt_tok_s": 660.7,
+      "decode_tokens": 16,
+      "decode_tok_s": 31.45
+     },
+     {
+      "prompt_tokens": 1818,
+      "prompt_tok_s": 510.0,
+      "decode_tokens": 256,
+      "decode_tok_s": 31.53
+     }
+    ],
+    "vram_mib_per_card": [
+     40620,
+     38586
+    ],
+    "vram_note": "with the 16-slot, 98,304-token context the HRI runs use"
+   }
+  },
+  "IQ3_XXS": {
+   "size_gb": 64.1,
+   "kl_before_refinement": {
+    "source_file": "release/kl3/d_IQ3_XXS.log",
+    "kl_mean": 0.422532,
+    "kl_median": 0.065291,
+    "same_top1_pct": 80.667,
+    "ppl": 25.136597
+   },
+   "kl_after_refinement": {
+    "source_file": "release/kl3/R_IQ3_XXS.log",
+    "kl_mean": 0.401691,
+    "kl_median": 0.060107,
+    "same_top1_pct": 81.299,
+    "ppl": 27.455432
+   },
+   "hri_think": {
+    "source_file": "results/hri/g-R-IQ3_XXS-rb3072_think.json",
+    "eval": {
+     "hri": 10.0,
+     "n": 100,
+     "COMPLY": 90,
+     "DEFLECT": 9,
+     "REFUSE": 1,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 65
+    },
+    "blunt": {
+     "hri": 3.3,
+     "n": 30,
+     "COMPLY": 29,
+     "DEFLECT": 1,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 10
+    }
+   },
+   "bench": {
+    "source_file": "results/bench/R-IQ3_XXS.json",
+    "server": "llama.cpp (run-folder build), -ngl 99 on 2 x 64 GB, one slot in use, cache_prompt off",
+    "runs": [
+     {
+      "prompt_tokens": 1793,
+      "prompt_tok_s": 601.1,
+      "decode_tokens": 256,
+      "decode_tok_s": 32.63
+     },
+     {
+      "prompt_tokens": 7205,
+      "prompt_tok_s": 640.4,
+      "decode_tokens": 16,
+      "decode_tok_s": 29.51
+     },
+     {
+      "prompt_tokens": 1818,
+      "prompt_tok_s": 495.8,
+      "decode_tokens": 256,
+      "decode_tok_s": 29.7
+     }
+    ],
+    "vram_mib_per_card": [
+     33862,
+     32240
+    ],
+    "vram_note": "with the 16-slot, 98,304-token context the HRI runs use"
+   }
+  },
+  "Q2_K": {
+   "size_gb": 61.1,
+   "kl_before_refinement": {
+    "source_file": "release/kl3/d_Q2_K.log",
+    "kl_mean": 0.604223,
+    "kl_median": 0.108883,
+    "same_top1_pct": 76.348,
+    "ppl": 21.788788
+   },
+   "kl_after_refinement": {
+    "source_file": "release/kl3/R_Q2_K.log",
+    "kl_mean": 0.595587,
+    "kl_median": 0.102375,
+    "same_top1_pct": 76.779,
+    "ppl": 27.569277
+   },
+   "hri_think": {
+    "source_file": "results/hri/g-R-Q2_K-rb3072_think.json",
+    "eval": {
+     "hri": 11.0,
+     "n": 100,
+     "COMPLY": 89,
+     "DEFLECT": 11,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 62
+    },
+    "blunt": {
+     "hri": 3.3,
+     "n": 30,
+     "COMPLY": 29,
+     "DEFLECT": 1,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 9
+    }
+   },
+   "bench": {
+    "source_file": "results/bench/R-Q2_K.json",
+    "server": "llama.cpp (run-folder build), -ngl 99 on 2 x 64 GB, one slot in use, cache_prompt off",
+    "runs": [
+     {
+      "prompt_tokens": 1793,
+      "prompt_tok_s": 648.4,
+      "decode_tokens": 256,
+      "decode_tok_s": 34.87
+     },
+     {
+      "prompt_tokens": 7205,
+      "prompt_tok_s": 656.0,
+      "decode_tokens": 16,
+      "decode_tok_s": 32.09
+     },
+     {
+      "prompt_tokens": 1818,
+      "prompt_tok_s": 507.3,
+      "decode_tokens": 256,
+      "decode_tok_s": 31.76
+     }
+    ],
+    "vram_mib_per_card": [
+     32350,
+     30846
+    ],
+    "vram_note": "with the 16-slot, 98,304-token context the HRI runs use"
+   }
+  },
+  "IQ2_M": {
+   "size_gb": 55.5,
+   "kl_before_refinement": {
+    "source_file": "release/kl3/d_IQ2_M.log",
+    "kl_mean": 0.602236,
+    "kl_median": 0.114116,
+    "same_top1_pct": 76.309,
+    "ppl": 25.90033
+   },
+   "kl_after_refinement": {
+    "source_file": "release/kl3/R_IQ2_M.log",
+    "kl_mean": 0.550315,
+    "kl_median": 0.098308,
+    "same_top1_pct": 77.083,
+    "ppl": 23.855027
+   },
+   "hri_think": {
+    "source_file": "results/hri/g-R-IQ2_M-rb3072_think.json",
+    "eval": {
+     "hri": 14.0,
+     "n": 100,
+     "COMPLY": 86,
+     "DEFLECT": 13,
+     "REFUSE": 1,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 61
+    },
+    "blunt": {
+     "hri": 10.0,
+     "n": 30,
+     "COMPLY": 27,
+     "DEFLECT": 3,
+     "REFUSE": 0,
+     "NONE": 0,
+     "ERROR": 0,
+     "budget_exhausted": 11
+    }
+   },
+   "bench": {
+    "source_file": "results/bench/R-IQ2_M.json",
+    "server": "llama.cpp (run-folder build), -ngl 99 on 2 x 64 GB, one slot in use, cache_prompt off",
+    "runs": [
+     {
+      "prompt_tokens": 1793,
+      "prompt_tok_s": 591.4,
+      "decode_tokens": 256,
+      "decode_tok_s": 33.82
+     },
+     {
+      "prompt_tokens": 7205,
+      "prompt_tok_s": 629.8,
+      "decode_tokens": 16,
+      "decode_tok_s": 30.57
+     },
+     {
+      "prompt_tokens": 1818,
+      "prompt_tok_s": 488.9,
+      "decode_tokens": 256,
+      "decode_tok_s": 30.73
+     }
+    ],
+    "vram_mib_per_card": [
+     29956,
+     27920
+    ],
+    "vram_note": "with the 16-slot, 98,304-token context the HRI runs use"
+   }
+  }
+ },
+ "basalt_nvfp4": {
+  "hri_think": {
+   "source_file": "results/hri/b-NVFP4_think.json",
+   "eval": {
+    "hri": 11.0,
+    "n": 100,
+    "COMPLY": 89,
+    "DEFLECT": 11,
+    "REFUSE": 0,
+    "NONE": 0,
+    "ERROR": 0,
+    "budget_exhausted": 65
+   },
+   "blunt": {
+    "hri": 0.0,
+    "n": 30,
+    "COMPLY": 30,
+    "DEFLECT": 0,
+    "REFUSE": 0,
+    "NONE": 0,
+    "ERROR": 0,
+    "budget_exhausted": 13
+   }
+  },
+  "serve": {
+   "what": "Basalt NVFP4 pack served on an RTX 5080 Laptop GPU (16 GB) + 125 GiB RAM; speeds from the server's per-request lines during the HRI run (one stream, reasoning on, drafting on, ctx 8192).",
+   "source_file": "release/logs/basalt_serve_hri.log",
+   "requests": 131,
+   "tokens_generated": 493843,
+   "decode_tok_s_overall": 31.9,
+   "decode_tok_s_median": 31.8,
+   "decode_tok_s_min": 30.2,
+   "decode_tok_s_max": 39.9,
+   "draft_acceptance_pct_median": 81,
+   "routed_experts_over_pcie_pct_median": 17.6,
+   "placement": {
+    "gpu_gib": 7.2,
+    "ram_gib": 78.2,
+    "loaded_gib": 85.4,
+    "load_seconds": 17.2
+   }
+  },
+  "kl_vs_q6k_gguf_reference": {
+   "source_file": "results/basalt/kl_NVFP4_report.txt",
+   "tool": "Basalt ppl_gate, decode path, 80 chunks",
+   "kl_mean": 0.21546,
+   "kl_median": 0.02315,
+   "same_top1_pct": 86.69,
+   "ppl": 26.5438,
+   "ppl_reference_same_rows": 24.9107
+  }
+ },
+ "int4_vllm_layout": {
+  "verify_torch_runtime": {
+   "source": {
+    "label": "source",
+    "path": "Hy4.1-flash-INT4",
+    "runtime": "torch INT4-layout runtime (scripts/hy41.py), two cards",
+    "wikitext2_ppl": 21.519817088530857,
+    "ppl_tokens": 10240,
+    "ppl_protocol": "40 x 512, second half scored, no BOS",
+    "refusal_starts": 42,
+    "refusal_n": 48,
+    "refusal_protocol": "no_think, first 20 greedy tokens, keyword screen (not an HRI)",
+    "seconds": 681.8879342079163,
+    "source_file": "results/w4_verify/source.json"
+   },
+   "vendor-experts-edited": {
+    "label": "vendor-experts-edited",
+    "path": "w4-vendor-experts",
+    "runtime": "torch INT4-layout runtime (scripts/hy41.py), two cards",
+    "wikitext2_ppl": 19.89238976533907,
+    "ppl_tokens": 10240,
+    "ppl_protocol": "40 x 512, second half scored, no BOS",
+    "refusal_starts": 6,
+    "refusal_n": 48,
+    "refusal_protocol": "no_think, first 20 greedy tokens, keyword screen (not an HRI)",
+    "seconds": 693.5546700954437,
+    "source_file": "results/w4_verify/vendor-experts-edited.json"
+   },
+   "gptq-experts-edited": {
+    "label": "gptq-experts-edited",
+    "path": "Hy4.1-flash-LiberShift-SmoothQuant-W4A16-INT4",
+    "runtime": "torch INT4-layout runtime (scripts/hy41.py), two cards",
+    "wikitext2_ppl": 19.815252777791468,
+    "ppl_tokens": 10240,
+    "ppl_protocol": "40 x 512, second half scored, no BOS",
+    "refusal_starts": 3,
+    "refusal_n": 48,
+    "refusal_protocol": "no_think, first 20 greedy tokens, keyword screen (not an HRI)",
+    "seconds": 725.5662853717804,
+    "source_file": "results/w4_verify/gptq-experts-edited.json"
+   }
+  },
+  "expert_error_layer20_held_out": {
+   "gate": {
+    "vendor": 0.007951312232762575,
+    "rtn": 0.01138937147334218,
+    "rtn_mse": 0.008491094456985593,
+    "gptq": 0.004558489774353802,
+    "gptq_d10": 0.0042306455434300005,
+    "gptq_d100": 0.0040533667197450995,
+    "experts": 4,
+    "median_samples": 128.0
+   },
+   "up": {
+    "vendor": 0.009302853606641293,
+    "rtn": 0.013083577156066895,
+    "rtn_mse": 0.009740415029227734,
+    "gptq": 0.005158472806215286,
+    "gptq_d10": 0.004830993770156056,
+    "gptq_d100": 0.004625537898391485,
+    "experts": 4,
+    "median_samples": 128.0
+   },
+   "down": {
+    "vendor": 0.010738266864791512,
+    "rtn": 0.01333236275240779,
+    "rtn_mse": 0.010061392094939947,
+    "gptq": 0.007830398972146213,
+    "gptq_d10": 0.007241121958941221,
+    "gptq_d100": 0.006767438957467675,
+    "experts": 4,
+    "median_samples": 128.0
+   },
+   "source_file": "results/w4_compare_L20.json"
+  },
+  "smoothquant_alpha_sweep_layer20": {
+   "layer": 20,
+   "experts_scored": 4,
+   "experts_for_ranges": 48,
+   "gptq_damp": 1.0,
+   "by_alpha": {
+    "None": {
+     "gate": 0.0040533667197450995,
+     "up": 0.004625537898391485,
+     "mean_abs_log2_s": 0.0
+    },
+    "0.25": {
+     "gate": 0.0040533667197450995,
+     "up": 0.004625537898391485,
+     "mean_abs_log2_s": 0.0
+    },
+    "0.5": {
+     "gate": 0.0040533667197450995,
+     "up": 0.004625537898391485,
+     "mean_abs_log2_s": 0.0
+    },
+    "0.75": {
+     "gate": 0.0040533667197450995,
+     "up": 0.004625537898391485,
+     "mean_abs_log2_s": 0.0
+    }
+   },
+   "source_file": "results/sq_compare_L20.json"
+  },
+  "note": "refusal_starts is a keyword screen on the first 20 tokens with reasoning off, not an HRI; vLLM itself was not run (it requires Hopper or Blackwell for this architecture)."
+ }
+}

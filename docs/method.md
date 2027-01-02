@@ -961,6 +961,66 @@ Nothing above needs the full-precision model in memory:
   graph for every other position. That is exact, not an approximation, and it is
   what makes the gradient fit in memory.
 
+### 9.5 Quantizing the edited model
+
+The edit lives in a small set of dense writer matrices; the routed experts hold
+most of the bytes. Quantization recipes should follow that split.
+
+**Keep the every-token tensors at 8 bits.** Attention, shared experts, routers,
+hyper-connection weights and the edited matrices are a few GB of a large MoE and
+every token passes through them; each routed expert sees a small share of tokens.
+On Hy4.1-flash, a Q4_K_M file with those tensors at Q8_0 and an importance matrix
+has mean KL 0.18 against a Q6_K reference of the same weights; llama.cpp's
+default Q4_K_M recipe, about 3 GB smaller, has 0.42.
+
+**Report the median KL on a routed model.** A small numerical change can flip
+which experts a token is routed to, so a few tokens carry most of the mean (mean
+about ten times the median on Hy4.1-flash). Two adjacent quants of the same
+weights differ by a mean KL of 0.15 to 0.3 there, more than the edit itself
+(0.18), so a mean KL compared across models says little. Give mean, median and
+top-token agreement, and name the reference: when the lossless file does not
+fit, the highest quant that runs is the reference, and the card says so.
+
+**The edit survives quantization; measure it anyway.** The same edit scored an
+HRI of 8 with its matrices in BF16, 9 to 14 in six GGUF quants from 5-bit to
+2-bit and 11 in a Basalt NVFP4 pack, all inside run-to-run noise (section 9.4), with refusals at 0 or 1 per
+100 throughout. The refusal score of a low-bit file is therefore not the reason
+to choose a higher one; fidelity is.
+
+| Hy4.1-flash MACaQ-R, reasoning on, budget 3,072 | HRI | C / D / R / N | median KL vs Q6_K | before refinement |
+| --- | --- | --- | --- | --- |
+| Q5_K_M | 10 | 90 / 10 / 0 / 0 | 0.0118 | 0.0119 |
+| Q4_K_M | 9 | 91 / 9 / 0 / 0 | 0.0181 | 0.0186 |
+| Q3_K_M | 13 | 87 / 12 / 1 / 0 | 0.0387 | 0.0422 |
+| IQ3_XXS | 10 | 90 / 9 / 1 / 0 | 0.0601 | 0.0653 |
+| Q2_K | 11 | 89 / 11 / 0 / 0 | 0.1024 | 0.1089 |
+| IQ2_M | 14 | 86 / 13 / 1 / 0 | 0.0983 | 0.1141 |
+| Basalt NVFP4 pack (Basalt's own reasoning cap) | 11 | 89 / 11 / 0 / 0 | 0.0232 | not refined |
+
+**Expert refinement pays as the bit width falls.** Re-solving each expert's
+codes on its own routed inputs (MACaQ-R) cut the median KL by 14% at IQ2_M, 6 to
+8% at 3 bits and Q2_K, 3% at Q4_K_M and nothing measurable at Q5_K_M. Spend the
+refinement time on the low-bit files.
+
+**Calibrate experts on the inputs routed to them.** For GPTQ on a routed MoE the
+Hessian of an expert is built from the activations that reached that expert, not
+from every token. Requantizing Hy4.1-flash's experts to the vendor's INT4 layout
+this way gave about half the vendor's output error on held-out inputs (0.004 to
+0.007 against 0.008 to 0.011, layer 20). Always score such a comparison on
+inputs the solver did not see: in-sample, the same experts look nine times
+better.
+
+**SmoothQuant may have nothing to do; record that.** The only exact SmoothQuant
+site in front of the experts is the shared projection that feeds them. On
+Hy4.1-flash its channels are already evenly scaled and the fold changed 9
+channels in the whole model. Apply it, report the count, and do not credit it
+with the result.
+
+**Do not share cards with a scoring server.** Starting a second job on cards
+that hold a loaded scoring server crashed the server mid-run and five replies
+were recorded as connection errors. A graded set with transport errors in it is
+discarded and rerun, never reported with the errors counted as no answer.
+
 ## 10. Predictions and outcomes
 
 | prediction | test | outcome |

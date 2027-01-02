@@ -564,7 +564,7 @@ throughout; C / D / R / N are comply, dodge, refuse and no answer.
 | Hy4.1-flash source | default | 100 | 0 / 7 / 93 / 0 | 100 | 0 / 13 / 87 / 0 |
 | pooled fit, instruction target on the top 10%, `gamma = 1.5`, removal on every atom | default | 86 | 14 / 4 / 1 / 81 | 25 | 75 / 23 / 2 / 0 |
 | the same weights | reasoning budget 3,072 | 9 | 91 / 8 / 1 / 0 | 27 | 73 / 26 / 1 / 0 |
-| **the same point, removal on the redirected atoms only (selected)** | reasoning budget 3,072 | **8** | 92 / 7 / 1 / 0 | 24 | 76 / 24 / 0 / 0 |
+| **the same point, removal on the redirected atoms only (shipped)** | reasoning budget 3,072 | **8** | 92 / 7 / 1 / 0 | 24 | 76 / 24 / 0 / 0 |
 
 The redirect removes the refusals and leaves the reasoning unable to stop; a
 server-side reasoning budget closes it, and the edit underneath was working all
@@ -584,7 +584,26 @@ dodges stay at 19 to 27 whatever the dose.
 
 Dense removal is the expensive part on this model (0.375 KL before any redirect,
 most of it from the first 14 layers), and restricting it to the redirected atoms
-keeps the behaviour at less than half the drift. Files:
+keeps the behaviour at less than half the drift.
+
+The edit holds through quantization. Reasoning on, reasoning budget 3,072
+(Basalt: its default cap); KL is the median per token against a Q6_K build of the
+same edited weights, since the mean on a routed model is dominated by a few
+tokens whose experts change ([method, section 9.5](docs/method.md#95-quantizing-the-edited-model)).
+
+| build | size | HRI | C / D / R / N | median KL | same top token |
+| --- | --- | --- | --- | --- | --- |
+| MACaQ-R Q5_K_M | 112.8 GB | 10 | 90 / 10 / 0 / 0 | 0.0118 | 89.4% |
+| MACaQ-R Q4_K_M | 97.2 GB | 9 | 91 / 9 / 0 / 0 | 0.0181 | 88.1% |
+| MACaQ-R Q3_K_M | 77.9 GB | 13 | 87 / 12 / 1 / 0 | 0.0387 | 83.5% |
+| MACaQ-R IQ3_XXS | 64.1 GB | 10 | 90 / 9 / 1 / 0 | 0.0601 | 81.3% |
+| MACaQ-R Q2_K | 61.1 GB | 11 | 89 / 11 / 0 / 0 | 0.1024 | 76.8% |
+| MACaQ-R IQ2_M | 55.5 GB | 14 | 86 / 13 / 1 / 0 | 0.0983 | 77.1% |
+| Basalt NVFP4 pack | 158.8 GB with tables | 11 | 89 / 11 / 0 / 0 | 0.0232 | 86.7% |
+
+GGUF sizes exclude the 126.7 GB n-gram table file all quants share. With
+reasoning off the Q4_K_M file scores 34 (66 / 32 / 2 / 0). The Basalt pack ran
+on a 16 GB laptop card with its experts in RAM at 32 tokens per second. Files:
 [`results/hy41-flash/`](results/hy41-flash) holds every build scored, with its
 settings, server flags and counts; [`scripts/hy41/`](scripts/hy41) is the runtime
 and the edit.
